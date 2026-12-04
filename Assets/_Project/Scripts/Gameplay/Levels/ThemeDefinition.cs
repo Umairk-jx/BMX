@@ -3,7 +3,10 @@ using UnityEngine.Rendering;
 
 namespace BMX.Gameplay.Levels
 {
-    /// <summary>D18: lighting look applied with a Prefab-mode environment (skybox, ambient, fog). Data only.</summary>
+    /// <summary>
+    /// D18: look applied with a Prefab-mode environment: skybox, ambient, fog, shared materials per <see cref="ThemeMaterialSlot"/>
+    /// (step 47, swapped by <see cref="ThemeApplier"/>) and the theme's weather prefab. Data only.
+    /// </summary>
     [CreateAssetMenu(menuName = "BMX/Levels/Theme Definition", fileName = "Theme")]
     public sealed class ThemeDefinition : ScriptableObject
     {
@@ -34,6 +37,32 @@ namespace BMX.Gameplay.Levels
         private float _fogStart = 60f;
         [SerializeField, Min(0f), Tooltip("Linear mode end (m).")]
         private float _fogEnd = 300f;
+
+        [Header("Materials (step 47)")]
+        [SerializeField, Tooltip("Shared material for environment renderers / Terrains tagged Terrain. Empty = keep the prefab's.")]
+        private Material _terrainMaterial;
+        [SerializeField, Tooltip("Shared material for renderers tagged Rocks. Empty = keep the prefab's.")]
+        private Material _rocksMaterial;
+        [SerializeField, Tooltip("Shared material for renderers tagged Props. Empty = keep the prefab's.")]
+        private Material _propsMaterial;
+
+        [Header("Weather (step 47)")]
+        [SerializeField, Tooltip("Weather FX prefab for this theme (spawned by the weather system, step 48). Empty = clear weather.")]
+        private GameObject _weatherPrefab;
+
+        public GameObject WeatherPrefab => _weatherPrefab;
+
+        /// <summary>Material for <paramref name="slot"/>; null = keep the environment prefab's own.</summary>
+        public Material GetMaterial(ThemeMaterialSlot slot)
+        {
+            switch (slot)
+            {
+                case ThemeMaterialSlot.Terrain: return _terrainMaterial;
+                case ThemeMaterialSlot.Rocks: return _rocksMaterial;
+                case ThemeMaterialSlot.Props: return _propsMaterial;
+                default: return null;
+            }
+        }
 
         public Material Skybox => _skybox;
         public AmbientMode AmbientMode => _ambientMode;

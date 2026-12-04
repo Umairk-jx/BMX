@@ -22,16 +22,6 @@ namespace BMX.Editor.Setup
         private const string GroupPathTypeName = "UnityEditor.Audio.AudioGroupParameterPath";
         private const BindingFlags Members = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        [MenuItem("BMX/Setup/Audio Mixer (Music + SFX)")]
-        private static void Build()
-        {
-            AudioMixer mixer = EnsureMixer();
-            if (mixer == null) return;
-
-            Selection.activeObject = mixer;
-            EditorGUIUtility.PingObject(mixer);
-        }
-
         /// <summary>Loads or creates the mixer and adds whatever group or exposed parameter is missing. Null when creation failed.</summary>
         public static AudioMixer EnsureMixer()
         {

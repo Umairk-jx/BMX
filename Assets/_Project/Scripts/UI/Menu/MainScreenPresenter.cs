@@ -4,6 +4,7 @@ using BMX.Gameplay.Race;
 using BMX.Meta.Economy;
 using BMX.Meta.Lives;
 using BMX.Meta.Progress;
+using BMX.Meta.Upgrades;
 using BMX.UI.Popups;
 using UnityEngine;
 
@@ -24,13 +25,19 @@ namespace BMX.UI.Menu
         private readonly IAppNavigator _navigator;
         private readonly PopupStack _popups;
         private readonly IPopup _settings;
+        private readonly IUpgradeService _upgrades;
+        private readonly Action<UpgradeBranch> _openUpgrades;
 
         /// <param name="navigator">Null = standalone (Play disabled).</param>
         /// <param name="popups">Optional, with <paramref name="settings"/>; either missing = Settings disabled.</param>
+        /// <param name="upgrades">G6, with <paramref name="openUpgrades"/>; either missing = branch shortcuts disabled.</param>
         public MainScreenPresenter(
             IMainScreenView view, IReadOnlyList<LevelDefinition> levels, ILevelProgress progress, IWallet wallet, ILives lives,
-            IAppNavigator navigator, PopupStack popups, IPopup settings)
+            IAppNavigator navigator, PopupStack popups, IPopup settings, IUpgradeService upgrades = null,
+            Action<UpgradeBranch> openUpgrades = null)
         {
+            _upgrades = upgrades;
+            _openUpgrades = openUpgrades;
             _view = view ?? throw new ArgumentNullException(nameof(view));
             _levels = levels ?? throw new ArgumentNullException(nameof(levels));
             _progress = progress ?? throw new ArgumentNullException(nameof(progress));
@@ -45,12 +52,15 @@ namespace BMX.UI.Menu
             _view.SettingsRequested += OnSettingsRequested;
             _wallet.Changed += OnCoinsChanged;
             _lives.Changed += OnLivesChanged;
+            _view.UpgradeShortcutRequested += OnUpgradeShortcutRequested;
+            if (_upgrades != null) _upgrades.Changed += OnUpgradesChanged;
 
             _view.SetProfileAvailable(false);
             _view.SetStoreAvailable(false);
             _view.SetSettingsAvailable(_popups != null && _settings != null);
             OnCoinsChanged();
             OnLivesChanged();
+            RefreshShortcuts();
         }
 
         /// <summary>Index of the level PLAY starts; -1 when none is unlocked (empty catalog).</summary>
@@ -64,6 +74,31 @@ namespace BMX.UI.Menu
             _view.SettingsRequested -= OnSettingsRequested;
             _wallet.Changed -= OnCoinsChanged;
             _lives.Changed -= OnLivesChanged;
+            _view.UpgradeShortcutRequested -= OnUpgradeShortcutRequested;
+            if (_upgrades != null) _upgrades.Changed -= OnUpgradesChanged;
+        }
+
+        private bool CanOpenUpgrades(UpgradeBranch branch) => _upgrades != null && _openUpgrades != null && _upgrades.Has(branch);
+
+        private void RefreshShortcuts()
+        {
+            RefreshShortcut(UpgradeBranch.Tires);
+            RefreshShortcut(UpgradeBranch.Body);
+            RefreshShortcut(UpgradeBranch.Nitro);
+        }
+
+        private void RefreshShortcut(UpgradeBranch branch)
+        {
+            int level = _upgrades != null ? _upgrades.GetLevel(branch) : 0;
+            int max = _upgrades != null ? _upgrades.GetMaxLevel(branch) : 0;
+            _view.SetUpgradeShortcut(branch, level, max, CanOpenUpgrades(branch));
+        }
+
+        private void OnUpgradesChanged(UpgradeBranch branch) => RefreshShortcut(branch);
+
+        private void OnUpgradeShortcutRequested(UpgradeBranch branch)
+        {
+            if (CanOpenUpgrades(branch)) _openUpgrades(branch);
         }
 
         private int FurthestUnlocked()

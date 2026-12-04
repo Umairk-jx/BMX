@@ -5,6 +5,7 @@ using BMX.Meta.Economy;
 using BMX.Meta.Lives;
 using BMX.Meta.Progress;
 using BMX.Meta.Settings;
+using BMX.Meta.Upgrades;
 
 namespace BMX.UI.Menu
 {
@@ -15,8 +16,9 @@ namespace BMX.UI.Menu
         /// <param name="iap">Null = standalone (purchase buttons hidden).</param>
         public MenuContext(
             IAppNavigator navigator, ILevelProgress progress, LevelCatalog catalog, LevelDefinition selected, IWallet wallet, ILives lives,
-            IGameSettings settings, IIapService iap)
+            IGameSettings settings, IIapService iap, IUpgradeService upgrades = null)
         {
+            Upgrades = upgrades;
             Navigator = navigator;
             Progress = progress;
             Catalog = catalog;
@@ -35,5 +37,7 @@ namespace BMX.UI.Menu
         public ILives Lives { get; }
         public IGameSettings Settings { get; }
         public IIapService Iap { get; }
+        /// <summary>G6 / D26: bought upgrades. Null = Upgrades screen and shortcuts disabled.</summary>
+        public IUpgradeService Upgrades { get; }
     }
 }

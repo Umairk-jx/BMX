@@ -14,7 +14,7 @@ namespace BMX.Editor.Setup
     /// <summary>
     /// D18: builds Race.unity (systems only: light, cameras, UI, RaceInstaller) and Level_RideTest.prefab (greybox track, ramps,
     /// hazards, pads, pickups, finish, AI route, boundary + LevelRoot), links Level_RideTest.asset (prefab, environment None) and
-    /// sets it as Race.unity's Test Level. Creates only what is missing (D17). Also behind "Create Ride Test Scene" (C1).
+    /// sets it as Race.unity's Test Level. Creates only what is missing (D17).
     /// </summary>
     internal static class RaceSceneBuilder
     {

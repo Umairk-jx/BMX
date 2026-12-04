@@ -11,7 +11,7 @@ namespace BMX.Editor.Setup
     /// <summary>
     /// D27/D28: builds Prefabs/UI/Screens/MainScreen.prefab laid out like the Milanote Main Screen wireframe (portrait 1080×1920):
     /// top bar = Profile · Lives + refill timer · Coins · Settings, Store on the right, big PLAY + "LEVEL n" at the bottom, centre left
-    /// clear for the 3D backdrop. Upgrade shortcuts (G6) and the Boss card (G10) are added by their own steps.
+    /// clear for the 3D backdrop, G6 upgrade shortcuts (Tires · Body · Nitro + LV n/max) above PLAY. The Boss card (G10) comes later.
     /// Saves over the prefab in place, so its GUID and scene references are kept. Uses the project's UITheme when there is one.
     /// </summary>
     internal static class MainScreenLayoutBuilder
@@ -20,6 +20,8 @@ namespace BMX.Editor.Setup
 
         private static readonly Color LivesColor = new Color(0.75f, 0.22f, 0.17f);
         private static readonly Color CoinsColor = new Color(0.72f, 0.47f, 0.12f);
+        /// <summary>G6: UpgradeBranch order (Tires, Body, Nitro).</summary>
+        private static readonly string[] ShortcutNames = { "Tires", "Body", "Nitro" };
 
         internal static GameObject BuildPrefab()
         {
@@ -69,6 +71,25 @@ namespace BMX.Editor.Setup
             TextMeshProUGUI playLevel = CreateLabel("PlayLevelText", "LEVEL 1", play.transform, 44f, Color.white, bodyFont);
             Place(playLevel.rectTransform, Vector2.zero, new Vector2(1f, 0.38f), new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), Vector2.zero);
 
+            // G6 upgrade shortcuts (Tires · Body · Nitro) above PLAY
+            RectTransform shortcutRow = NewUi("UpgradeShortcuts", safe);
+            Place(shortcutRow, Vector2.zero, new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 380f), new Vector2(-120f, 170f));
+            var shortcuts = new Button[ShortcutNames.Length];
+            var shortcutLevels = new TextMeshProUGUI[ShortcutNames.Length];
+            float width = 1f / ShortcutNames.Length;
+            for (int i = 0; i < ShortcutNames.Length; i++)
+            {
+                Button shortcut = CreateButton(ShortcutNames[i] + "Shortcut", shortcutRow, ShortcutNames[i].ToUpperInvariant(), PanelColor, InkColor,
+                    38f, titleFont, out TextMeshProUGUI caption);
+                Place((RectTransform)shortcut.transform, new Vector2(i * width, 0f), new Vector2((i + 1) * width, 1f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(-20f, 0f));
+                Place(caption.rectTransform, new Vector2(0f, 0.45f), Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                TextMeshProUGUI levelText = CreateLabel("LevelText", "LV 0/0", shortcut.transform, 32f, MutedInkColor, bodyFont);
+                Place(levelText.rectTransform, Vector2.zero, new Vector2(1f, 0.45f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), Vector2.zero);
+                shortcuts[i] = shortcut;
+                shortcutLevels[i] = levelText;
+            }
+
             MainScreenView view = root.AddComponent<MainScreenView>();
             var serialized = new SerializedObject(view);
             serialized.FindProperty("_playButton").objectReferenceValue = play;
@@ -79,6 +100,16 @@ namespace BMX.Editor.Setup
             serialized.FindProperty("_coinsText").objectReferenceValue = coinsText;
             serialized.FindProperty("_livesText").objectReferenceValue = livesText;
             serialized.FindProperty("_refillTimerText").objectReferenceValue = refill;
+            SerializedProperty shortcutArray = serialized.FindProperty("_upgradeShortcuts");
+            SerializedProperty levelArray = serialized.FindProperty("_upgradeShortcutLevels");
+            shortcutArray.arraySize = shortcuts.Length;
+            levelArray.arraySize = shortcutLevels.Length;
+            for (int i = 0; i < shortcuts.Length; i++)
+            {
+                shortcutArray.GetArrayElementAtIndex(i).objectReferenceValue = shortcuts[i];
+                levelArray.GetArrayElementAtIndex(i).objectReferenceValue = shortcutLevels[i];
+            }
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             return SavePrefab(root, PrefabPath);

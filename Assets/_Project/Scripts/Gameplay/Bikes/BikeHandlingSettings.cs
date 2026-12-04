@@ -60,6 +60,8 @@ namespace BMX.Gameplay.Bikes
         private float _bodyImpulseReduction = 0.35f;
         [SerializeField, Min(1f), Tooltip("Damping multiplier at a fully upgraded Body.")]
         private float _bodyDampingBoost = 1.4f;
+        [SerializeField, Min(1f), Tooltip("Stiffness multiplier at a fully upgraded Body (1 = unchanged; >1 also shifts bikes whose base stability is above 0).")]
+        private float _bodyStiffnessBoost = 1f;
 
         [Header("Steering — input")]
         [SerializeField, Tooltip("|steer input| 0..1 → shaped input 0..1. Below the diagonal = finer control near centre.")]
@@ -112,7 +114,7 @@ namespace BMX.Gameplay.Bikes
             float upgrade = Mathf.Clamp01(bodyStability);
             float impulse = 1f - _bodyImpulseReduction * upgrade;
             return new SuspensionTuning(
-                _stiffness,
+                _stiffness * Mathf.Lerp(1f, _bodyStiffnessBoost, upgrade),
                 _damping * Mathf.Lerp(1f, _bodyDampingBoost, upgrade),
                 _restCompression,
                 _airCompression,

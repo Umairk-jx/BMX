@@ -5,6 +5,7 @@ using BMX.Gameplay.Input;
 using BMX.Gameplay.Nitro;
 using BMX.Gameplay.Stunts;
 using BMX.Gameplay.Track;
+using BMX.Meta.Upgrades;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -37,10 +38,11 @@ namespace BMX.Gameplay.Race
             _stuntSettings = stuntSettings;
         }
 
-        public Racer CreatePlayer(BikeDefinition definition, StartSlot slot, Func<Bike, IRiderInput> createInput)
+        /// <summary>D26: the player's stats include <paramref name="upgrades"/> (null = base stats); AI always use base stats.</summary>
+        public Racer CreatePlayer(BikeDefinition definition, StartSlot slot, Func<Bike, IRiderInput> createInput, IUpgradeService upgrades = null)
         {
             Bike bike = Spawn("PlayerBike", slot, definition);
-            bike.Init(definition, _nitroSettings, _stuntSettings, createInput(bike), _nitroTrigger, _track, slot.Distance, slot.Lateral);
+            bike.Init(definition, BikeStatsCalculator.Calculate(definition, upgrades), _nitroSettings, _stuntSettings, createInput(bike), _nitroTrigger, _track, slot.Distance, slot.Lateral);
             return new Racer(bike, slot, true);
         }
 

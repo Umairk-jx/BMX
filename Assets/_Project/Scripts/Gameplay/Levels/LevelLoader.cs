@@ -60,7 +60,7 @@ namespace BMX.Gameplay.Levels
             if (mode == EnvironmentMode.Prefab)
             {
                 _environment = Object.Instantiate(level.EnvironmentPrefab, _parent);
-                if (EnvironmentSelector.AppliesTheme(mode, level.Theme != null)) ApplyTheme(level.Theme);
+                if (EnvironmentSelector.AppliesTheme(mode, level.Theme != null)) ApplyTheme(_environment, level.Theme);
             }
 
             ActiveEnvironment = mode;
@@ -135,10 +135,11 @@ namespace BMX.Gameplay.Levels
             onLoaded?.Invoke(_level);
         }
 
-        private void ApplyTheme(ThemeDefinition theme)
+        private void ApplyTheme(GameObject environment, ThemeDefinition theme)
         {
             _savedSettings = RenderSettingsSnapshot.Capture();
             RenderSettingsSnapshot.Apply(theme);
+            ThemeApplier.Apply(environment, theme); // the instance is destroyed on Unload, so only lighting needs restoring
             _themeApplied = true;
         }
 

@@ -9,6 +9,7 @@ using BMX.UI.Loading;
 using BMX.UI.Menu;
 using BMX.UI.Popups;
 using BMX.UI.Settings;
+using BMX.UI.Upgrades;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -56,6 +57,7 @@ namespace BMX.Editor.Setup
             UpdateBuildProfile();
             AssetDatabase.SaveAssets();
             ProjectAudioWiring.Apply(AudioMixerBuilder.EnsureMixer());
+            EconomyDataSetup.Apply();
             ValidateSceneSplit();
             if (SceneExists(BootPath)) EditorSceneManager.OpenScene(BootPath, OpenSceneMode.Single);
         }
@@ -179,7 +181,8 @@ namespace BMX.Editor.Setup
             if (screenPrefab == null) return;
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CreateBackdrop();
+            MenuBackdrop backdrop = CreateBackdrop();
+            Camera previewCamera = CreatePreviewCamera();
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
             var screen = (GameObject)PrefabUtility.InstantiatePrefab(screenPrefab, scene);
@@ -201,6 +204,21 @@ namespace BMX.Editor.Setup
                 popup.SetActive(false);
             }
 
+            PopupView upgradesPopup = null;
+            UpgradesView upgradesView = null;
+            GameObject upgradesPrefab = UpgradesLayoutBuilder.BuildPrefab();
+            if (upgradesPrefab != null)
+            {
+                var upgrades = (GameObject)PrefabUtility.InstantiatePrefab(upgradesPrefab, scene);
+                upgradesPopup = upgrades.GetComponent<PopupView>();
+                upgradesView = upgrades.GetComponent<UpgradesView>();
+                var preview = new SerializedObject(upgrades.GetComponent<UpgradesBikePreview>());
+                preview.FindProperty("_camera").objectReferenceValue = previewCamera;
+                preview.FindProperty("_backdrop").objectReferenceValue = backdrop;
+                preview.ApplyModifiedPropertiesWithoutUndo();
+                upgrades.SetActive(false);
+            }
+
             PopupStackHost popups = new GameObject("Popups").AddComponent<PopupStackHost>();
             MenuBinder binder = new GameObject("MenuBinder").AddComponent<MenuBinder>();
             var serialized = new SerializedObject(binder);
@@ -208,6 +226,8 @@ namespace BMX.Editor.Setup
             serialized.FindProperty("_popups").objectReferenceValue = popups;
             serialized.FindProperty("_settingsPopup").objectReferenceValue = settingsPopup;
             serialized.FindProperty("_settingsView").objectReferenceValue = settingsView;
+            serialized.FindProperty("_upgradesPopup").objectReferenceValue = upgradesPopup;
+            serialized.FindProperty("_upgradesView").objectReferenceValue = upgradesView;
             serialized.FindProperty("_appLinks").objectReferenceValue = LoadOrCreateAppLinks();
             serialized.FindProperty("_standaloneCatalog").objectReferenceValue = catalog;
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -228,7 +248,7 @@ namespace BMX.Editor.Setup
         }
 
         /// <summary>D27 live 3D background: own camera (no Cinemachine, UI layer excluded), a light and the menu bike model.</summary>
-        private static void CreateBackdrop()
+        private static MenuBackdrop CreateBackdrop()
         {
             var cameraGo = new GameObject("MenuCamera");
             Camera camera = cameraGo.AddComponent<Camera>();
@@ -250,6 +270,22 @@ namespace BMX.Editor.Setup
             var serialized = new SerializedObject(backdrop);
             serialized.FindProperty("_bikeModel").objectReferenceValue = model;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return backdrop;
+        }
+
+        /// <summary>G6: side-view camera on the menu bike for the Upgrades preview; disabled (UpgradesBikePreview turns it on with its render texture).</summary>
+        private static Camera CreatePreviewCamera()
+        {
+            var cameraGo = new GameObject("UpgradesPreviewCamera");
+            Camera camera = cameraGo.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.08f, 0.09f, 0.12f, 0f);
+            camera.cullingMask = ~LayerMask.GetMask("UI");
+            camera.fieldOfView = 30f;
+            cameraGo.transform.position = new Vector3(3.6f, 1.2f, 0.2f);
+            cameraGo.transform.LookAt(new Vector3(0f, 0.55f, 0f));
+            camera.enabled = false;
+            return camera;
         }
 
         internal static void UpdateBuildProfile()

@@ -6,7 +6,9 @@ using BMX.Meta.Lives;
 using BMX.Meta.Progress;
 using BMX.Meta.Settings;
 using BMX.UI.Popups;
+using BMX.Meta.Upgrades;
 using BMX.UI.Settings;
+using BMX.UI.Upgrades;
 using UnityEngine;
 
 namespace BMX.UI.Menu
@@ -27,12 +29,17 @@ namespace BMX.UI.Menu
         private SettingsView _settingsView;
         [SerializeField, Tooltip("Privacy Policy / Contact Us URLs. Empty = both buttons hidden.")]
         private AppLinks _appLinks;
+        [SerializeField, Tooltip("G6 Upgrades screen root (starts inactive), opened by the branch shortcuts.")]
+        private PopupView _upgradesPopup;
+        [SerializeField, Tooltip("G6 Upgrades content, usually on the same object as the screen root.")]
+        private UpgradesView _upgradesView;
         [SerializeField, Tooltip("Only used when the Menu scene is played without Boot.")]
         private LevelCatalog _standaloneCatalog;
 
         private MenuContext _context;
         private MainScreenPresenter _presenter;
         private SettingsPresenter _settings;
+        private UpgradesPresenter _upgrades;
 
         public void Configure(MenuContext context) => _context = context;
 
@@ -53,15 +60,30 @@ namespace BMX.UI.Menu
 
             PopupStack stack = _popups != null ? _popups.Stack : null;
             IPopup settingsPopup = BindSettings(stack);
+            BindUpgrades(stack);
             _presenter = new MainScreenPresenter(
                 _mainScreen, _context.Catalog.Levels, _context.Progress, _context.Wallet, _context.Lives, _context.Navigator,
-                stack, settingsPopup);
+                stack, settingsPopup, _context.Upgrades, _upgrades != null ? _upgrades.OpenOn : (System.Action<UpgradeBranch>)null);
         }
 
         private void OnDestroy()
         {
             _presenter?.Dispose();
             _settings?.Dispose();
+            _upgrades?.Dispose();
+        }
+
+        /// <summary>G6: no presenter (shortcuts disabled) unless upgrades, the stack, the screen root and content are all there.</summary>
+        private void BindUpgrades(PopupStack stack)
+        {
+            if (_context.Upgrades == null) return;
+            if (stack == null || _upgradesPopup == null || _upgradesView == null)
+            {
+                Debug.LogWarning($"{nameof(MenuBinder)}: popups, upgrades screen or upgrades view not assigned; Upgrades disabled.", this);
+                return;
+            }
+
+            _upgrades = new UpgradesPresenter(_upgradesView, _context.Upgrades, _context.Wallet, stack, _upgradesPopup);
         }
 
         /// <summary>Null (Settings button disabled) unless the stack, popup root and content are all assigned.</summary>

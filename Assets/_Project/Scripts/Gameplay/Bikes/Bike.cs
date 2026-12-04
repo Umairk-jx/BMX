@@ -110,10 +110,15 @@ namespace BMX.Gameplay.Bikes
 
         public void Init(
             BikeDefinition definition, NitroSettings nitroSettings, StuntSettings stuntSettings, IRiderInput input, INitroTrigger nitroTrigger,
-            TrackPath track, float startDistance, float startLateral)
+            TrackPath track, float startDistance, float startLateral) =>
+            Init(definition, definition.ToStats(), nitroSettings, stuntSettings, input, nitroTrigger, track, startDistance, startLateral);
+
+        /// <summary>D26: <paramref name="stats"/> replace the definition's base stats (player upgrades, BikeStatsCalculator).</summary>
+        public void Init(
+            BikeDefinition definition, BikeStats stats, NitroSettings nitroSettings, StuntSettings stuntSettings, IRiderInput input,
+            INitroTrigger nitroTrigger, TrackPath track, float startDistance, float startLateral)
         {
             Definition = definition;
-            BikeStats stats = definition.ToStats();
             MaxLateralSpeed = stats.MaxLateralSpeed;
             if (_handling == null)
                 throw new InvalidOperationException($"{name}: Bike needs a BikeHandlingSettings asset (D16).");

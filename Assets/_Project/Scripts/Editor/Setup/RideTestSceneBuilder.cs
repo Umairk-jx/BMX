@@ -21,10 +21,6 @@ namespace BMX.Editor.Setup
         /// <summary>ARCHITECTURE §7: ≈ 15° head angle, pointing up the fork (toward the rider).</summary>
         private static readonly Vector3 ForkAxis = new Vector3(0f, 0.96f, -0.27f).normalized;
 
-        /// <summary>C1: RideTest.unity is retired; this builds Race.unity + Level_RideTest (create-if-missing, D17).</summary>
-        [MenuItem("BMX/Setup/Create Ride Test Scene")]
-        private static void Create() => RaceSceneBuilder.Create();
-
         internal static void CreateLight()
         {
             var go = new GameObject("Directional Light");

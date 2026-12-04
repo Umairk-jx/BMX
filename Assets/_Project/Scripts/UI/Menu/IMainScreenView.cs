@@ -1,4 +1,5 @@
 using System;
+using BMX.Meta.Upgrades;
 
 namespace BMX.UI.Menu
 {
@@ -7,6 +8,11 @@ namespace BMX.UI.Menu
     {
         event Action PlayRequested;
         event Action SettingsRequested;
+        /// <summary>G6: a branch shortcut was tapped (opens Upgrades on that branch).</summary>
+        event Action<UpgradeBranch> UpgradeShortcutRequested;
+
+        /// <summary>G6: level shown on a branch shortcut; <paramref name="available"/> false = no Upgrades screen or branch.</summary>
+        void SetUpgradeShortcut(UpgradeBranch branch, int level, int maxLevel, bool available);
 
         void SetCoins(int coins);
         void SetLives(int current, int max);

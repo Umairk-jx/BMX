@@ -257,7 +257,7 @@ namespace BMX.Gameplay.Race
             SceneManager.MoveGameObjectToScene(parent.gameObject, gameObject.scene); // not into an active environment scene
             var factory = new RacerFactory(_bikePrefab, _defaultBikeModel, parent, _track, _aiRoute, _markers, _nitroSettings, _stuntSettings);
 
-            Racer player = factory.CreatePlayer(_bikeDefinition, _level.SlotAt(_level.PlayerGridSlot), CreatePlayerInput);
+            Racer player = factory.CreatePlayer(_bikeDefinition, _level.SlotAt(_level.PlayerGridSlot), CreatePlayerInput, _services.Upgrades);
             PlayerBike = player.Bike;
             AddRacer(player);
 
@@ -287,6 +287,8 @@ namespace BMX.Gameplay.Race
 
         private IRiderInput CreatePlayerInput(Bike bike)
         {
+            if (_services.PlayerInput != null) return _services.PlayerInput();
+
             Func<bool> isAirborne = () => bike.IsAirborne;
             _touchInput = new TouchRiderInput(_gestures, _inputSettings, isAirborne);
 #if UNITY_EDITOR

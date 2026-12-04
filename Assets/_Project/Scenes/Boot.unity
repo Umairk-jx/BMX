@@ -612,7 +612,11 @@ MonoBehaviour:
   _scenes: {fileID: 11400000, guid: a7b0acf594e2df245a3931aeb5f4941e, type: 2}
   _loadingScreen: {fileID: 420337181}
   _fakeAdsFail: 0
-  _livesSettings: {fileID: 0}
+  _livesSettings: {fileID: 11400000, guid: 77e1a573d6082764a8fc1040128e8282, type: 2}
+  _upgradeBranches:
+  - {fileID: 11400000, guid: ff3458575138b03429ef5870c3fe1970, type: 2}
+  - {fileID: 11400000, guid: 67fd0c756807f6c4aa68bb8106264fea, type: 2}
+  - {fileID: 11400000, guid: e41ca3315d99f3d4eb7d812fadeea71b, type: 2}
   _splashView: {fileID: 1197509544990872663, guid: dd5457d168a08594a91ada60b4b92fe6, type: 3}
   _splashSettings: {fileID: 0}
   _audioMixer: {fileID: 24100000, guid: e7dac6fd93c86e54e9894f16f30143f6, type: 2}

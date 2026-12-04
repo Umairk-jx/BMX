@@ -5,6 +5,7 @@ using BMX.Gameplay.Race;
 using BMX.Meta.Economy;
 using BMX.Meta.Lives;
 using BMX.Meta.Progress;
+using BMX.Meta.Upgrades;
 using BMX.UI.Menu;
 using BMX.UI.Popups;
 using NUnit.Framework;
@@ -30,8 +31,22 @@ namespace BMX.Tests
             public bool ProfileAvailable = true;
             public bool StoreAvailable = true;
 
+            public readonly int[] ShortcutLevels = new int[3];
+            public readonly int[] ShortcutMax = new int[3];
+            public readonly bool[] ShortcutAvailable = new bool[3];
+
             public event Action PlayRequested;
             public event Action SettingsRequested;
+            public event Action<UpgradeBranch> UpgradeShortcutRequested;
+
+            public void SetUpgradeShortcut(UpgradeBranch branch, int level, int maxLevel, bool available)
+            {
+                ShortcutLevels[(int)branch] = level;
+                ShortcutMax[(int)branch] = maxLevel;
+                ShortcutAvailable[(int)branch] = available;
+            }
+
+            public void ClickShortcut(UpgradeBranch branch) => UpgradeShortcutRequested?.Invoke(branch);
 
             public void SetCoins(int coins) => Coins = coins;
 
@@ -204,6 +219,44 @@ namespace BMX.Tests
             Assert.IsFalse(_view.PlayAvailable);
             _view.ClickPlay();
             Assert.AreEqual(1, _view.LevelNumber);
+        }
+
+        [Test]
+        public void UpgradeShortcuts_ShowLevels_OpenOnBranch_FollowPurchases()
+        {
+            UpgradeBranchDefinition tires = TestUpgradeBranches.Create(UpgradeBranch.Tires, (50, 0.5f), (50, 0.5f));
+            UpgradeBranchDefinition nitro = TestUpgradeBranches.Create(UpgradeBranch.Nitro, (10, 1f));
+            try
+            {
+                var upgrades = new UpgradeService(new[] { tires, nitro }, _data, _save, _wallet);
+                UpgradeBranch? opened = null;
+                new MainScreenPresenter(_view, _levels, _progress, _wallet, _lives, _navigator, null, null, upgrades, b => opened = b);
+
+                Assert.AreEqual(2, _view.ShortcutMax[(int)UpgradeBranch.Tires]);
+                Assert.IsTrue(_view.ShortcutAvailable[(int)UpgradeBranch.Tires]);
+                Assert.IsFalse(_view.ShortcutAvailable[(int)UpgradeBranch.Body]);
+
+                _view.ClickShortcut(UpgradeBranch.Body);
+                Assert.IsNull(opened);
+                _view.ClickShortcut(UpgradeBranch.Nitro);
+                Assert.AreEqual(UpgradeBranch.Nitro, opened);
+
+                Assert.IsTrue(upgrades.TryBuy(UpgradeBranch.Tires));
+                Assert.AreEqual(1, _view.ShortcutLevels[(int)UpgradeBranch.Tires]);
+            }
+            finally
+            {
+                Object.DestroyImmediate(tires);
+                Object.DestroyImmediate(nitro);
+            }
+        }
+
+        [Test]
+        public void NoUpgrades_ShortcutsDisabled()
+        {
+            Create(_navigator);
+            Assert.IsFalse(_view.ShortcutAvailable[(int)UpgradeBranch.Tires]);
+            Assert.IsFalse(_view.ShortcutAvailable[(int)UpgradeBranch.Nitro]);
         }
 
         private static LevelDefinition CreateLevel(string id)

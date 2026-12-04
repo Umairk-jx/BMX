@@ -5,11 +5,13 @@ using BMX.Core.Audio;
 using BMX.Core.Save;
 using BMX.Core.Services;
 using BMX.Core.Timing;
+using BMX.Gameplay.Input;
 using BMX.Gameplay.Race;
 using BMX.Meta.Economy;
 using BMX.Meta.Lives;
 using BMX.Meta.Progress;
 using BMX.Meta.Settings;
+using BMX.Meta.Upgrades;
 using BMX.UI.Loading;
 using BMX.UI.Menu;
 using BMX.UI.Splash;
@@ -35,6 +37,8 @@ namespace BMX.App.Boot
         private bool _fakeAdsFail;
         [SerializeField, Tooltip("D25 lives tuning. Empty = defaults (3 lives, 15 min refill) with a warning.")]
         private LivesSettings _livesSettings;
+        [SerializeField, Tooltip("D26 upgrade branches (Tires / Body / Nitro), one each. A missing branch reads as level 0 and cannot be bought.")]
+        private UpgradeBranchDefinition[] _upgradeBranches = new UpgradeBranchDefinition[0];
         [Header("Splash (D27)")]
         [SerializeField, Tooltip("Optional. Splash canvas in Boot.unity (not under GameRoot). Empty = straight to the Menu.")]
         private SplashView _splashView;
@@ -56,6 +60,8 @@ namespace BMX.App.Boot
         public ILevelProgress Progress { get; private set; }
         /// <summary>§4.11: persistent coins, saved on every change.</summary>
         public IWallet Wallet { get; private set; }
+        /// <summary>D26: upgrade levels per branch, bought with <see cref="Wallet"/> coins and saved at once.</summary>
+        public IUpgradeService Upgrades { get; private set; }
         /// <summary>D25: lives with a timed refill (ticked once per second). Nothing consumes them until Level Fail (Day 6 G4).</summary>
         public ILives Lives => _lives;
         public SceneLoader Scenes { get; private set; }
@@ -70,6 +76,9 @@ namespace BMX.App.Boot
 
         /// <summary>Level the next race loads; starts as the default (or first catalog) level. Null = Race.unity's Test Level.</summary>
         public LevelDefinition SelectedLevel { get; set; }
+
+        /// <summary>Step 46: when set, races use this player input instead of touch / keyboard (PlayMode smoke tests).</summary>
+        public System.Func<IRiderInput> PlayerInputOverride { get; set; }
 
         public bool HasNextLevel => NextLevel() != null;
         /// <summary>Services created (Awake succeeded); the splash waits for this.</summary>
@@ -97,6 +106,7 @@ namespace BMX.App.Boot
             Data = Save.Load();
             Progress = new LevelProgress(Data);
             Wallet = new Wallet(Data, Save);
+            Upgrades = CreateUpgrades();
             _lives = CreateLives();
             Ads = new EditorFakeAds(() => _fakeAdsFail);
             Iap = new EditorFakeIap(Data, SaveNow);
@@ -195,6 +205,14 @@ namespace BMX.App.Boot
             return new Lives(settings.Max, settings.RefillSeconds, Data, Save, new UnityTimeSource());
         }
 
+        private IUpgradeService CreateUpgrades()
+        {
+            if (_upgradeBranches == null || _upgradeBranches.Length == 0)
+                Debug.LogWarning($"{nameof(GameRoot)}: '{nameof(_upgradeBranches)}' is empty; upgrades cannot be bought.", this);
+
+            return new UpgradeService(_upgradeBranches, Data, Save, Wallet);
+        }
+
         /// <summary>D25: no per-frame cost; the refill check runs about once per second.</summary>
         private void TickLives(float unscaledDeltaTime)
         {
@@ -213,7 +231,8 @@ namespace BMX.App.Boot
 
         private LevelDefinition NextLevel() => _scenes.Levels != null ? _scenes.Levels.NextAfter(SelectedLevel) : null;
 
-        private RaceServices CreateRaceServices() => new RaceServices(SelectedLevel, Save, Data, Wallet, this, Ads, _lives);
+        private RaceServices CreateRaceServices() =>
+            new RaceServices(SelectedLevel, Save, Data, Wallet, this, Ads, _lives, Upgrades, PlayerInputOverride);
 
         private void OnRaceFinished(RaceResult result)
         {
@@ -235,7 +254,7 @@ namespace BMX.App.Boot
                 binder = _roots[i].GetComponentInChildren<MenuBinder>(true);
             _roots.Clear();
 
-            if (binder != null) binder.Configure(new MenuContext(this, Progress, _scenes.Levels, SelectedLevel, Wallet, _lives, _settings, Iap));
+            if (binder != null) binder.Configure(new MenuContext(this, Progress, _scenes.Levels, SelectedLevel, Wallet, _lives, _settings, Iap, Upgrades));
             else Debug.LogError($"{nameof(GameRoot)}: no {nameof(MenuBinder)} in scene '{scene.name}'.");
         }
     }

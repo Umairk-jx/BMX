@@ -38,8 +38,8 @@ namespace BMX.Editor.Setup
         private static void Rebuild()
         {
             const string message =
-                "Replaces Menu.unity, MainScreen.prefab and SettingsPopup.prefab with the Milanote layouts, fully wired (Settings popup, " +
-                "AppLinks, BMX_Mixer on GameRoot in Boot.unity and the SFX group on SfxPlayers in Race.unity; empty fields only).\n\n" +
+                "Replaces Menu.unity, MainScreen.prefab, SettingsPopup.prefab and UpgradesScreen.prefab with the Milanote layouts, fully " +
+                "wired (Settings popup, Upgrades screen + missing Upgrade Branch assets on GameRoot, AppLinks, BMX_Mixer on GameRoot in Boot.unity and the SFX group on SfxPlayers in Race.unity; empty fields only).\n\n" +
                 "The old Menu.unity, the old menu prefabs (MenuScreen, MainScreenScreen, LevelEntry) and the legacy level-select scripts " +
                 "go to the trash (recoverable). Nothing else in Boot.unity or Race.unity changes.";
             if (!EditorUtility.DisplayDialog("Rebuild Menu Scene", message, "Rebuild", "Cancel")) return;
@@ -62,6 +62,7 @@ namespace BMX.Editor.Setup
             }
 
             ProjectAudioWiring.Apply(AudioMixerBuilder.EnsureMixer());
+            EconomyDataSetup.Apply();
             BootMenuSceneBuilder.UpdateBuildProfile();
             AssetDatabase.SaveAssets();
             BootMenuSceneBuilder.ValidateSceneSplit();

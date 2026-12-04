@@ -7,6 +7,7 @@
         "BMX.Gameplay",
         "BMX.UI",
         "BMX.App",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],

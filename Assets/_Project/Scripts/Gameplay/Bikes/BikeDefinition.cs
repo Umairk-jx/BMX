@@ -49,6 +49,17 @@ namespace BMX.Gameplay.Bikes
         [SerializeField, Range(0f, 1f), Tooltip("Tires upgrade: 0 = base grip, 1 = full grip (faster steering response, higher lateral grip).")]
         private float _tireGrip = 0f;
 
+        [Header("Upgrade gains at a fully upgraded branch (D26, player only)")]
+        [SerializeField, Min(0f), Tooltip("Tires: cruise speed added (m/s). Grip rises toward 1.")]
+        private float _upgradeCruiseSpeedGain = 2f;
+        [SerializeField, Min(0f), Tooltip("Body: landing tolerance added (s). Bump stability rises toward 1 (suspension, D16).")]
+        private float _upgradeLandingToleranceGain = 0.1f;
+        [SerializeField, Min(0f), Tooltip("Nitro: boost duration added (s).")]
+        private float _upgradeNitroDurationGain = 1.5f;
+
+        public BikeUpgradeGains UpgradeGains =>
+            new BikeUpgradeGains(_upgradeCruiseSpeedGain, _upgradeLandingToleranceGain, _upgradeNitroDurationGain);
+
         /// <summary>Optional; null means use the default model.</summary>
         public BikeVisualRig ModelPrefab => _modelPrefab;
         public float MaxLeanAngle => _maxLeanAngle;
