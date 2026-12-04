@@ -36,5 +36,9 @@ MonoBehaviour:
   _gridColumnOffset: 1.6
   _playerGridSlot: 3
   _returnToTrack: 0
+  _timeLimit: 0
+  _isTutorial: 0
+  _tutorialHint: Swipe to steer. Hit ramps to jump and do tricks!
+  _tutorialHintSeconds: 5
   _finishRewards: 640000003c0000002800000014000000
   _cleanStuntBonus: 10

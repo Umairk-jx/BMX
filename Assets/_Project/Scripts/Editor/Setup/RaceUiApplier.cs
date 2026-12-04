@@ -7,6 +7,7 @@ using BMX.UI.Airtime;
 using BMX.UI.Effects;
 using BMX.UI.Hud;
 using BMX.UI.Intro;
+using BMX.UI.Pause;
 using BMX.UI.Popups;
 using BMX.UI.Results;
 using UnityEditor;
@@ -49,6 +50,7 @@ namespace BMX.Editor.Setup
             GameObject hud = HudLayoutBuilder.BuildPrefab(RaceSceneBuilder.LoadFeedback());
             GameObject results = ResultsLayoutBuilder.BuildPrefab();
             GameObject intro = IntroLayoutBuilder.BuildPrefab();
+            GameObject pause = PauseLayoutBuilder.BuildPrefab();
             AssetDatabase.SaveAssets();
 
             Scene scene = EditorSceneManager.OpenScene(RacePath, OpenSceneMode.Single);
@@ -63,6 +65,7 @@ namespace BMX.Editor.Setup
             changes += ReplaceLegacy<HudBinder>(scene, hud, HudLayoutBuilder.PrefabPath);
             changes += ReplaceLegacy<ResultsBinder>(scene, results, ResultsLayoutBuilder.PrefabPath);
             changes += AddIfMissing<IntroBinder>(scene, intro);
+            changes += AddIfMissing<PauseBinder>(scene, pause);
             changes += AddEventSystemIfMissing(scene);
             changes += AddPopupHostIfMissing(scene);
             changes += FillBinders(scene, installer);
@@ -205,11 +208,32 @@ namespace BMX.Editor.Setup
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
+            PopupStackHost popupHost = FindInScene<PopupStackHost>(scene);
+            foreach (PauseBinder binder in AllInScene<PauseBinder>(scene))
+            {
+                var serialized = new SerializedObject(binder);
+                filled += FillIfEmpty(serialized, "_race", () => installer);
+                filled += FillIfEmpty(serialized, "_hud", () => ActiveHud(scene));
+                filled += FillIfEmpty(serialized, "_popups", () => popupHost);
+                filled += FillIfEmpty(serialized, "_popup", () => binder.GetComponentInChildren<PopupView>(true));
+                filled += FillIfEmpty(serialized, "_view", () => binder.GetComponentInChildren<PauseView>(true));
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
             Camera worldCamera = WorldCamera(installer);
             filled += FillAll<CoinFlyer>(scene, "_worldCamera", worldCamera);
             filled += FillAll<KnockoutPopupView>(scene, "_worldCamera", worldCamera);
             filled += FillAll<AirtimeCueView>(scene, "_worldCamera", worldCamera);
             return filled;
+        }
+
+        /// <summary>The HUD that runs (legacy Greybox HUDs are disabled by <see cref="ReplaceLegacy{TBinder}"/>).</summary>
+        private static HudBinder ActiveHud(Scene scene)
+        {
+            foreach (HudBinder hud in AllInScene<HudBinder>(scene))
+                if (hud.gameObject.activeInHierarchy) return hud;
+
+            return null;
         }
 
         private static int FillAll<T>(Scene scene, string field, Object value) where T : Component

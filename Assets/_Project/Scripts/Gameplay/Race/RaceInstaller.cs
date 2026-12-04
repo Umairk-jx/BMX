@@ -96,6 +96,8 @@ namespace BMX.Gameplay.Race
         public LevelDefinition Level => _level;
         /// <summary>D21; a pause menu calls SlowMotion.Stop() before pausing. Null until built.</summary>
         public SlowMotionController SlowMotion { get; private set; }
+        /// <summary>G5: time-scale pause for the pause popup (D21). Null until built.</summary>
+        public IRacePause Pause { get; private set; }
         public AIRecoveryController AIRecovery { get; private set; }
 
         /// <summary>Raised once everything is built, right before the first countdown. Late subscribers check <see cref="IsBuilt"/>.</summary>
@@ -182,7 +184,9 @@ namespace BMX.Gameplay.Race
             _pickupSpawner.Collected += OnPickupCollected;
             BuildRace();
             AIRecovery = new AIRecoveryController(_racers, _boundary, _aiRoute, _track, CreateVisibilityTest(), _raceSettings);
-            SlowMotion = new SlowMotionController(new UnityTimeScaleTarget(_rideCamera.Brain, CreatePitchSink()));
+            var timeTarget = new UnityTimeScaleTarget(_rideCamera.Brain, CreatePitchSink());
+            SlowMotion = new SlowMotionController(timeTarget);
+            Pause = new RacePause(timeTarget, SlowMotion);
             SlowMotion.Bind(Events, PlayerBike);
 
             IsBuilt = true;

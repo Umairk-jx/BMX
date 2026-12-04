@@ -213,7 +213,7 @@ namespace BMX.App.Boot
 
         private LevelDefinition NextLevel() => _scenes.Levels != null ? _scenes.Levels.NextAfter(SelectedLevel) : null;
 
-        private RaceServices CreateRaceServices() => new RaceServices(SelectedLevel, Save, Data, Wallet, this, Ads);
+        private RaceServices CreateRaceServices() => new RaceServices(SelectedLevel, Save, Data, Wallet, this, Ads, _lives);
 
         private void OnRaceFinished(RaceResult result)
         {

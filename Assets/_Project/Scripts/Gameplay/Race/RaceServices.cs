@@ -1,6 +1,7 @@
 using System;
 using BMX.Core.Save;
 using BMX.Core.Services;
+using BMX.Meta.Lives;
 using BMX.Meta.Economy;
 
 namespace BMX.Gameplay.Race
@@ -9,9 +10,10 @@ namespace BMX.Gameplay.Race
     public sealed class RaceServices
     {
         public RaceServices(LevelDefinition level, ISaveService save, SaveData data, IWallet wallet, IAppNavigator navigator,
-            IAdsService ads = null)
+            IAdsService ads = null, ILives lives = null)
         {
             Ads = ads;
+            Lives = lives;
             Level = level;
             Save = save ?? throw new ArgumentNullException(nameof(save));
             Data = data ?? throw new ArgumentNullException(nameof(data));
@@ -31,6 +33,9 @@ namespace BMX.Gameplay.Race
         /// <summary>D23 rewarded ads (2x Coins, Revive). Null when standalone: those buttons stay hidden.</summary>
         public IAdsService Ads { get; }
 
+        /// <summary>D25: a life is lost on Level Fail → No thanks. Null when standalone (no life is spent).</summary>
+        public ILives Lives { get; }
+
         public bool IsStandalone => Navigator == null;
 
         /// <summary>Editor defaults: the given level, in-memory save, fresh data, a wallet over them, no app flow.</summary>
@@ -42,6 +47,6 @@ namespace BMX.Gameplay.Race
         }
 
         /// <summary>Same services racing <paramref name="level"/> instead.</summary>
-        public RaceServices WithLevel(LevelDefinition level) => new RaceServices(level, Save, Data, Wallet, Navigator, Ads);
+        public RaceServices WithLevel(LevelDefinition level) => new RaceServices(level, Save, Data, Wallet, Navigator, Ads, Lives);
     }
 }

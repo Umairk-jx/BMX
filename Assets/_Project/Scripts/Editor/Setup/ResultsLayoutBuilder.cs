@@ -10,7 +10,8 @@ namespace BMX.Editor.Setup
     /// <summary>
     /// D29: builds RaceResults.prefab (finish banner + Level Complete + Level Fail, ResultsBinder; saved in place, GUID kept) for
     /// <see cref="RaceUiApplier"/>. G3: ResultsPanel is the wireframe Level Complete (WELL DONE, place, coin stack with shine, coin
-    /// breakdown, Placement / Stunts / Knocks tiles, 2x Coins, No thanks, Home, Store, pooled confetti). Fail stays Greybox until G4.
+    /// breakdown, Placement / Stunts / Knocks tiles, 2x Coins, No thanks, Home, Store, pooled confetti). G4: FailPanel is the wireframe
+    /// Level Fail (header + icon by reason, coins lost, tiles, Revive, No thanks, broken heart, Retry, Home, Store).
     /// The applier fills _race.
     /// </summary>
     internal static class ResultsLayoutBuilder
@@ -27,7 +28,135 @@ namespace BMX.Editor.Setup
             GameObject root = GreyboxResultsBuilder.BuildLayout();
             root.name = "RaceResults";
             BuildLevelComplete(root);
+            BuildLevelFail(root);
             return UiLayoutKit.SavePrefab(root, PrefabPath);
+        }
+
+        /// <summary>G4: header + icon by reason, coins lost, Stunts / Knocks tiles, Revive, No thanks, broken heart, Retry, Home, Store.</summary>
+        private static void BuildLevelFail(GameObject root)
+        {
+            UITheme theme = UiLayoutKit.FindTheme();
+            var style = new Style(theme);
+            RectTransform panel = ReplacePanel(root, "FailPanel");
+            RectTransform safe = UiLayoutKit.CreateSafeArea(panel);
+
+            TextMeshProUGUI header = Label("Reason", "CRASHED!", safe, 110f, style.Negative, style.TitleFont, 140f, 150f);
+            header.fontStyle = FontStyles.Bold;
+            GameObject crashedIcon = ReasonIcon("CrashedIcon", "!", 150f, style.Negative, safe, style);
+            GameObject outOfTimeIcon = ReasonIcon("OutOfTimeIcon", "0:00", 72f, style.Secondary, safe, style);
+            outOfTimeIcon.SetActive(false);
+
+            TextMeshProUGUI coinsLost = Label("CoinsLost", "COINS LOST  0", safe, 44f, Gold, style.BodyFont, 590f, 60f);
+            TextMeshProUGUI stunts = Tile("StuntsTile", "STUNTS", safe, style, -170f, -690f);
+            TextMeshProUGUI knocks = Tile("KnocksTile", "KNOCKS", safe, style, 170f, -690f);
+
+            RectTransform heart = CreateBrokenHeart(safe, style, out RectTransform left, out RectTransform right, out TextMeshProUGUI livesLeft);
+
+            Button revive = UiLayoutKit.CreateButton("ReviveButton", safe, "REVIVE (AD)", style.Primary, Color.white, 64f, style.TitleFont, out _);
+            ApplySprite(revive, theme != null ? theme.PrimaryButton : null);
+            UiLayoutKit.PlaceRow((RectTransform)revive.transform, 1230f, 170f, 190f);
+
+            Button retry = UiLayoutKit.CreateButton("RetryButton", safe, "RETRY", style.Positive, Color.white, 64f, style.TitleFont, out _);
+            ApplySprite(retry, theme != null ? theme.PrimaryButton : null);
+            UiLayoutKit.PlaceRow((RectTransform)retry.transform, 1230f, 170f, 190f);
+            retry.gameObject.SetActive(false);
+
+            Button noThanks = UiLayoutKit.CreateButton("NoThanksButton", safe, "No thanks", Color.clear, style.Text, 52f, style.BodyFont, out _);
+            UiLayoutKit.PlaceRow((RectTransform)noThanks.transform, 1430f, 110f, 300f);
+
+            Button home = BottomButton("HomeButton", "HOME", safe, style, theme, new Vector2(0f, 0f), new Vector2(60f, 80f));
+            home.gameObject.SetActive(false);
+            Button store = BottomButton("StoreButton", "STORE", safe, style, theme, new Vector2(1f, 0f), new Vector2(-60f, 80f));
+            store.interactable = false;
+
+            var view = new SerializedObject(root.GetComponent<FailView>());
+            Set(view, "_panel", panel.gameObject);
+            Set(view, "_reason", header);
+            Set(view, "_coinsLost", coinsLost);
+            Set(view, "_stunts", stunts);
+            Set(view, "_knockouts", knocks);
+            Set(view, "_restartButton", retry);
+            Set(view, "_crashedIcon", crashedIcon);
+            Set(view, "_outOfTimeIcon", outOfTimeIcon);
+            Set(view, "_reviveButton", revive);
+            Set(view, "_noThanksButton", noThanks);
+            Set(view, "_homeButton", home);
+            Set(view, "_storeButton", store);
+            Set(view, "_heart", heart);
+            Set(view, "_heartLeft", left);
+            Set(view, "_heartRight", right);
+            Set(view, "_livesLeft", livesLeft);
+            view.ApplyModifiedPropertiesWithoutUndo();
+
+            panel.gameObject.SetActive(false);
+        }
+
+        /// <summary>Destroys the Greybox panel <paramref name="name"/> and puts a full-screen dim panel in its place (same sibling index).</summary>
+        private static RectTransform ReplacePanel(GameObject root, string name)
+        {
+            Transform old = root.transform.Find(name);
+            int siblingIndex = old != null ? old.GetSiblingIndex() : 0;
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+
+            RectTransform panel = UiLayoutKit.CreatePanel(name, root.transform, Dim);
+            panel.GetComponent<Image>().raycastTarget = true; // blocks the race behind
+            UiLayoutKit.Stretch(panel);
+            panel.SetSiblingIndex(siblingIndex);
+            return panel;
+        }
+
+        private static GameObject ReasonIcon(string name, string glyph, float glyphSize, Color color, RectTransform safe, Style style)
+        {
+            RectTransform icon = UiLayoutKit.CreatePanel(name, safe, color);
+            Image image = icon.GetComponent<Image>();
+            image.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>(KnobPath);
+            image.type = Image.Type.Simple;
+            UiLayoutKit.Place(icon, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -310f), new Vector2(220f, 220f));
+
+            TextMeshProUGUI label = UiLayoutKit.CreateLabel("Glyph", glyph, icon, glyphSize, Color.white, style.TitleFont);
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.Center;
+            UiLayoutKit.Stretch(label.rectTransform);
+            return icon.gameObject;
+        }
+
+        /// <summary>Heart from two halves (circle + diamond each) the view splits apart; "LIVES n" under it. Starts hidden.</summary>
+        private static RectTransform CreateBrokenHeart(RectTransform safe, Style style, out RectTransform left, out RectTransform right,
+            out TextMeshProUGUI livesLeft)
+        {
+            RectTransform heart = UiLayoutKit.NewUi("BrokenHeart", safe);
+            UiLayoutKit.Place(heart, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -1030f), new Vector2(240f, 200f));
+
+            left = HeartHalf("Left", heart, style.Negative, -1f);
+            right = HeartHalf("Right", heart, style.Negative, 1f);
+
+            livesLeft = UiLayoutKit.CreateLabel("LivesLeft", "LIVES  0", heart, 48f, style.Text, style.TitleFont);
+            livesLeft.alignment = TextAlignmentOptions.Center;
+            UiLayoutKit.Place(livesLeft.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -30f),
+                new Vector2(400f, 70f));
+
+            heart.gameObject.SetActive(false);
+            return heart;
+        }
+
+        private static RectTransform HeartHalf(string name, RectTransform heart, Color color, float side)
+        {
+            RectTransform half = UiLayoutKit.NewUi(name, heart);
+            UiLayoutKit.Place(half, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(side * 28f, 0f),
+                new Vector2(110f, 200f));
+
+            RectTransform lobe = UiLayoutKit.CreatePanel("Lobe", half, color);
+            Image lobeImage = lobe.GetComponent<Image>();
+            lobeImage.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>(KnobPath);
+            lobeImage.type = Image.Type.Simple;
+            UiLayoutKit.Place(lobe, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(side * 22f, 38f),
+                new Vector2(110f, 110f));
+
+            RectTransform point = UiLayoutKit.CreatePanel("Point", half, color);
+            UiLayoutKit.Place(point, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-side * 6f, -22f),
+                new Vector2(100f, 100f));
+            point.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            return half;
         }
 
         private static void BuildLevelComplete(GameObject root)
@@ -35,14 +164,7 @@ namespace BMX.Editor.Setup
             UITheme theme = UiLayoutKit.FindTheme();
             var style = new Style(theme);
 
-            Transform old = root.transform.Find("ResultsPanel");
-            int siblingIndex = old != null ? old.GetSiblingIndex() : 0;
-            if (old != null) Object.DestroyImmediate(old.gameObject);
-
-            RectTransform panel = UiLayoutKit.CreatePanel("ResultsPanel", root.transform, Dim);
-            panel.GetComponent<Image>().raycastTarget = true; // blocks the race behind
-            UiLayoutKit.Stretch(panel);
-            panel.SetSiblingIndex(siblingIndex);
+            RectTransform panel = ReplacePanel(root, "ResultsPanel");
             RectTransform safe = UiLayoutKit.CreateSafeArea(panel);
 
             TextMeshProUGUI header = Label("Header", "WELL DONE!", safe, 110f, style.Primary, style.TitleFont, 140f, 150f);
@@ -55,9 +177,9 @@ namespace BMX.Editor.Setup
             TextMeshProUGUI knockoutCoins = BreakdownRow("KnockoutCoins", safe, style, 760f);
             TextMeshProUGUI collected = BreakdownRow("CollectedCoins", safe, style, 820f);
 
-            TextMeshProUGUI placement = Tile("PlacementTile", "PLACEMENT", safe, style, -330f);
-            TextMeshProUGUI stuntCount = Tile("StuntsTile", "STUNTS", safe, style, 0f);
-            TextMeshProUGUI knocks = Tile("KnocksTile", "KNOCKS", safe, style, 330f);
+            TextMeshProUGUI placement = Tile("PlacementTile", "PLACEMENT", safe, style, -330f, -930f);
+            TextMeshProUGUI stuntCount = Tile("StuntsTile", "STUNTS", safe, style, 0f, -930f);
+            TextMeshProUGUI knocks = Tile("KnocksTile", "KNOCKS", safe, style, 330f, -930f);
 
             Button doubleCoins = UiLayoutKit.CreateButton("DoubleCoinsButton", safe, "2X COINS (AD)", style.Primary, Color.white, 64f,
                 style.TitleFont, out _);
@@ -135,10 +257,10 @@ namespace BMX.Editor.Setup
         }
 
         /// <summary>Stat tile: caption on top, big value below. Returns the value label.</summary>
-        private static TextMeshProUGUI Tile(string name, string caption, RectTransform safe, Style style, float x)
+        private static TextMeshProUGUI Tile(string name, string caption, RectTransform safe, Style style, float x, float y)
         {
             RectTransform tile = UiLayoutKit.CreatePanel(name, safe, style.Background);
-            UiLayoutKit.Place(tile, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, -930f), new Vector2(300f, 230f));
+            UiLayoutKit.Place(tile, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, y), new Vector2(300f, 230f));
 
             TextMeshProUGUI label = UiLayoutKit.CreateLabel("Caption", caption, tile, 36f, style.Secondary, style.BodyFont);
             label.alignment = TextAlignmentOptions.Center;

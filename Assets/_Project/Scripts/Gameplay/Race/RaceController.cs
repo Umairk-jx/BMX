@@ -9,7 +9,7 @@ using BMX.Gameplay.Track;
 namespace BMX.Gameplay.Race
 {
     /// <summary>Owns the <see cref="RaceStateMachine"/>, holds/releases all racers and feeds it player events. Ticked by the scene installer.</summary>
-    public sealed class RaceController : IDisposable
+    public sealed class RaceController : IDisposable, IRevivable
     {
         private readonly RaceStateMachine _states;
         private readonly List<Racer> _racers;
