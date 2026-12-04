@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc187fa8656d4214387cf8168b84f86d, type: 3}
+  m_Name: CameraProfile_Ride
+  m_EditorClassIdentifier: BMX.Gameplay::BMX.Gameplay.Cameras.CameraProfile
+  _followOffset: {x: 0, y: 3.3, z: -1.5}
+  _lookAtOffset: {x: 0, y: 1.2, z: 3}
+  _aimDamping: {x: 0.4, y: 0.3}
+  _referenceSpeed: 24
+  _speedResponse: 3
+  _positionDampingSlow: {x: 0.5, y: 0.3, z: 0.2}
+  _positionDampingFast: {x: 0.2, y: 0.2, z: 0.05}
+  _rotationDampingSlow: {x: 0.5, y: 1, z: 0.5}
+  _rotationDampingFast: {x: 0.3, y: 0.5, z: 0.3}
+  _dampingBlend:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1.0208435
+      value: 0.3833351
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _fovSlow: 55
+  _fovFast: 59.6
+  _fovBlend:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _returnLeadTime: 0.25
+  _stuntBlendTime: 0.2

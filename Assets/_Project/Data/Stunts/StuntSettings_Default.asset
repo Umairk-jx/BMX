@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f816ed5d33ff8b419db1c9f94907e10, type: 3}
+  m_Name: StuntSettings_Default
+  m_EditorClassIdentifier: BMX.Gameplay::BMX.Gameplay.Stunts.StuntSettings
+  _stunts:
+  - {fileID: 11400000, guid: b6a6893875cec87409b990ba980945ca, type: 2}
+  - {fileID: 11400000, guid: 2bee8713f8ddb7f45bba5b4bf6f1ce95, type: 2}
+  _roughSpeedLoss: 0.25
+  _roughWobbleDuration: 0.6

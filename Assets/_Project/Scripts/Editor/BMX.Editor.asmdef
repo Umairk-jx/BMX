@@ -1,0 +1,28 @@
+{
+    "name": "BMX.Editor",
+    "rootNamespace": "BMX.Editor",
+    "references": [
+        "BMX.Core",
+        "BMX.Meta",
+        "BMX.Gameplay",
+        "BMX.UI",
+        "BMX.App",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.Splines",
+        "Unity.Mathematics",
+        "Unity.Cinemachine"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

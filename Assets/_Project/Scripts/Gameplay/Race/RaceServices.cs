@@ -1,0 +1,41 @@
+using System;
+using BMX.Core.Save;
+using BMX.Meta.Economy;
+
+namespace BMX.Gameplay.Race
+{
+    /// <summary>What the race scene gets from GameRoot: the level to race, save access, the wallet and app navigation.</summary>
+    public sealed class RaceServices
+    {
+        public RaceServices(LevelDefinition level, ISaveService save, SaveData data, IWallet wallet, IAppNavigator navigator)
+        {
+            Level = level;
+            Save = save ?? throw new ArgumentNullException(nameof(save));
+            Data = data ?? throw new ArgumentNullException(nameof(data));
+            Wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
+            Navigator = navigator;
+        }
+
+        public LevelDefinition Level { get; }
+        public ISaveService Save { get; }
+        public SaveData Data { get; }
+        /// <summary>§4.11: receives the banked coins on finish (D8).</summary>
+        public IWallet Wallet { get; }
+
+        /// <summary>Null when the race scene runs standalone (Editor Play without Boot).</summary>
+        public IAppNavigator Navigator { get; }
+
+        public bool IsStandalone => Navigator == null;
+
+        /// <summary>Editor defaults: the given level, in-memory save, fresh data, a wallet over them, no app flow.</summary>
+        public static RaceServices Standalone(LevelDefinition level)
+        {
+            var save = new InMemorySaveService();
+            var data = new SaveData();
+            return new RaceServices(level, save, data, new Wallet(data, save), null);
+        }
+
+        /// <summary>Same services racing <paramref name="level"/> instead.</summary>
+        public RaceServices WithLevel(LevelDefinition level) => new RaceServices(level, Save, Data, Wallet, Navigator);
+    }
+}

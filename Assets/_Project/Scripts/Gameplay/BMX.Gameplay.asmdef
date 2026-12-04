@@ -1,0 +1,21 @@
+{
+    "name": "BMX.Gameplay",
+    "rootNamespace": "BMX.Gameplay",
+    "references": [
+        "BMX.Core",
+        "BMX.Meta",
+        "Unity.InputSystem",
+        "Unity.Splines",
+        "Unity.Mathematics",
+        "Unity.Cinemachine"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

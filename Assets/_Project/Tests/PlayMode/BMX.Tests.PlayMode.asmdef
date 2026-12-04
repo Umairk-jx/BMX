@@ -1,0 +1,25 @@
+{
+    "name": "BMX.Tests.PlayMode",
+    "rootNamespace": "BMX.Tests",
+    "references": [
+        "BMX.Core",
+        "BMX.Meta",
+        "BMX.Gameplay",
+        "BMX.UI",
+        "BMX.App",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

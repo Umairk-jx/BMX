@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cae3a71afc90ffd42bc5b9a7001d760e, type: 3}
+  m_Name: BikeHandlingSettings_Default
+  m_EditorClassIdentifier: BMX.Gameplay::BMX.Gameplay.Bikes.BikeHandlingSettings
+  _stiffness: 190
+  _damping: 11
+  _restCompression: 0.25
+  _airCompression: 0
+  _travel: 0.1
+  _cleanLandingImpulse: 8
+  _roughLandingImpulse: 11
+  _failedLandingImpulse: 14
+  _bumpImpulse: 2.5
+  _obstacleImpulse: 5
+  _rippleStrength: 8
+  _rippleWavelength: 5
+  _rippleFullSpeed: 15
+  _accelLiftGain: 2
+  _decelDipThreshold: 6
+  _decelDipGain: 4
+  _accelFilterRate: 8
+  _groundBlendRate: 10
+  _bodyImpulseReduction: 0.35
+  _bodyDampingBoost: 1.4

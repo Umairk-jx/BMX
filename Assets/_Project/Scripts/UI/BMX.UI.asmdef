@@ -1,0 +1,14 @@
+{
+    "name": "BMX.UI",
+    "rootNamespace": "BMX.UI",
+    "references": ["BMX.Core", "BMX.Meta", "BMX.Gameplay", "Unity.TextMeshPro", "UnityEngine.UI", "Unity.InputSystem"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b733b426da627745b09fa8ed62df0ac, type: 3}
+  m_Name: AirtimeCueSettings_Default
+  m_EditorClassIdentifier: BMX.UI::BMX.UI.Airtime.AirtimeCueSettings
+  _format: '{0:1}s'
+  _worldOffset: {x: 0, y: 2.4, z: 0}
+  _screenOffset: {x: 170, y: 0}
+  _safeColor: {r: 0.35, g: 1, b: 0.45, a: 1}
+  _riskColor: {r: 1, g: 0.25, b: 0.2, a: 1}

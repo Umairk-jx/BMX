@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c64c78ec37e055d4191299542284c1e2, type: 3}
+  m_Name: Level_RideTest
+  m_EditorClassIdentifier: BMX.Gameplay::BMX.Gameplay.Race.LevelDefinition
+  _id: ride_test
+  _displayName: Ride Test
+  _unlockOrder: 0
+  _levelPrefab: {fileID: 896803376126870751, guid: 2260c1b9fd4f3904792e18eac2ef46db, type: 3}
+  _environmentMode: 0
+  _environmentPrefab: {fileID: 3127973789766602922, guid: 973f41637b494fe4e82a983f7e481e0a, type: 3}
+  _environmentSceneAsset: {fileID: 0}
+  _environmentScene: 
+  _theme: {fileID: 0}
+  _aiRacers:
+  - _profile: {fileID: 11400000, guid: 203866d5a0c3e1943bdd4b9357edfbf9, type: 2}
+    _bike: {fileID: 11400000, guid: e7afa39e5293a7347b7ce7c64f7f6c90, type: 2}
+    _tint: {r: 0.2, g: 0.8, b: 0.3, a: 1}
+  - _profile: {fileID: 11400000, guid: 755cdaafd7ecfe94eabc729141344041, type: 2}
+    _bike: {fileID: 11400000, guid: e7afa39e5293a7347b7ce7c64f7f6c90, type: 2}
+    _tint: {r: 1, g: 0.55, b: 0.1, a: 1}
+  - _profile: {fileID: 11400000, guid: 969795b8c17c39740b8513ef5c11fde6, type: 2}
+    _bike: {fileID: 11400000, guid: e7afa39e5293a7347b7ce7c64f7f6c90, type: 2}
+    _tint: {r: 0.6, g: 0.25, b: 0.9, a: 1}
+  _gridFrontDistance: 8
+  _gridRowSpacing: 3
+  _gridColumnOffset: 1.6
+  _playerGridSlot: 3
+  _returnToTrack: 0
+  _finishRewards: 640000003c0000002800000014000000
+  _cleanStuntBonus: 10

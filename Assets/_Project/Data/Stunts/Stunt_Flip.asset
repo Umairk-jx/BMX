@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b7a196f4bd8adf4faa457f8bcece5d5, type: 3}
+  m_Name: Stunt_Flip
+  m_EditorClassIdentifier: BMX.Gameplay::BMX.Gameplay.Stunts.StuntDefinition
+  _id: 2
+  _duration: 0.55
+  _recovery: 0.2
+  _score: 200
+  _coins: 10
+  _animTrigger: Flip
+  _cameraMode: 2
+  _cameraSettings: {fileID: 0}
+  _slowMotion: {fileID: 11400000, guid: 295d0c7267dd43a389f8c98bb35d8ffb, type: 2}

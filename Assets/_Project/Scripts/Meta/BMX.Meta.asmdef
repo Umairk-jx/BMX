@@ -1,0 +1,14 @@
+{
+    "name": "BMX.Meta",
+    "rootNamespace": "BMX.Meta",
+    "references": ["BMX.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
