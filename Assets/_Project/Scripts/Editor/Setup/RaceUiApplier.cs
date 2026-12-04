@@ -60,8 +60,8 @@ namespace BMX.Editor.Setup
             }
 
             int changes = FillInstaller(installer, scene);
-            changes += AddIfMissing<HudBinder>(scene, hud);
-            changes += AddIfMissing<ResultsBinder>(scene, results);
+            changes += ReplaceLegacy<HudBinder>(scene, hud, HudLayoutBuilder.PrefabPath);
+            changes += ReplaceLegacy<ResultsBinder>(scene, results, ResultsLayoutBuilder.PrefabPath);
             changes += AddIfMissing<IntroBinder>(scene, intro);
             changes += AddEventSystemIfMissing(scene);
             changes += AddPopupHostIfMissing(scene);
@@ -86,6 +86,50 @@ namespace BMX.Editor.Setup
             PrefabUtility.InstantiatePrefab(prefab, scene);
             Debug.Log($"{nameof(RaceUiApplier)}: added '{prefab.name}' to Race.unity.");
             return 1;
+        }
+
+        /// <summary>
+        /// Screens reworked to the wireframe (G2 HUD): a binder that is not part of an instance of <paramref name="prefabPath"/> is a
+        /// legacy Greybox screen. It is disabled and renamed, never deleted, and the prefab instance is added once. Idempotent.
+        /// </summary>
+        private static int ReplaceLegacy<TBinder>(Scene scene, GameObject prefab, string prefabPath) where TBinder : Component
+        {
+            if (prefab == null) return 0;
+
+            int changes = 0;
+            bool hasInstance = false;
+            foreach (TBinder binder in AllInScene<TBinder>(scene))
+            {
+                if (IsInstanceOf(binder, prefabPath))
+                {
+                    hasInstance = true;
+                    continue;
+                }
+
+                GameObject legacy = binder.gameObject;
+                if (!legacy.activeSelf) continue;
+
+                legacy.SetActive(false);
+                legacy.name += " (legacy, disabled)";
+                Debug.Log($"{nameof(RaceUiApplier)}: disabled legacy '{legacy.name}' (replaced by '{prefab.name}'; delete it by hand when happy).");
+                changes++;
+            }
+
+            if (hasInstance) return changes;
+
+            PrefabUtility.InstantiatePrefab(prefab, scene);
+            Debug.Log($"{nameof(RaceUiApplier)}: added '{prefab.name}' to Race.unity.");
+            return changes + 1;
+        }
+
+        /// <summary>True when <paramref name="component"/> sits in a scene instance of the prefab asset at <paramref name="prefabPath"/>.</summary>
+        private static bool IsInstanceOf(Component component, string prefabPath)
+        {
+            GameObject instanceRoot = PrefabUtility.GetNearestPrefabInstanceRoot(component);
+            if (instanceRoot == null) return false;
+
+            GameObject source = PrefabUtility.GetCorrespondingObjectFromSource(instanceRoot);
+            return source != null && AssetDatabase.GetAssetPath(source) == prefabPath;
         }
 
         private static int AddEventSystemIfMissing(Scene scene)

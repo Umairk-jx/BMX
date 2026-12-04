@@ -19,12 +19,16 @@ namespace BMX.Gameplay.Race
         private readonly bool _returnToTrack;
         private readonly IReadOnlyList<int> _finishRewards;
         private readonly int _cleanStuntBonus;
+        private readonly ReviveRule _revive = new ReviveRule();
+        private readonly float _reviveBackoff;
+        private readonly float _reviveGrace;
+        private readonly float _outOfTimeReviveBonus;
         private bool _playerAirborne;
 
         public RaceController(
             IReadOnlyList<Racer> racers, RaceSession session, RaceEvents events, PositionTracker positions,
             RaceSettings settings, KnockoutSettings knockoutSettings, float finishDistance, IBoundary boundary, bool returnToTrack,
-            IReadOnlyList<int> finishRewards = null, int cleanStuntBonus = 0)
+            IReadOnlyList<int> finishRewards = null, int cleanStuntBonus = 0, float timeLimit = 0f)
         {
             _boundary = boundary ?? throw new ArgumentNullException(nameof(boundary));
             _returnToTrack = returnToTrack;
@@ -33,9 +37,13 @@ namespace BMX.Gameplay.Race
             if (knockoutSettings == null) throw new ArgumentNullException(nameof(knockoutSettings));
             if (racers == null) throw new ArgumentNullException(nameof(racers));
             Session = session ?? throw new ArgumentNullException(nameof(session));
+            Session.SetTimeLimit(timeLimit);
             Events = events ?? throw new ArgumentNullException(nameof(events));
             Positions = positions ?? throw new ArgumentNullException(nameof(positions));
             if (settings == null) throw new ArgumentNullException(nameof(settings));
+            _reviveBackoff = settings.ReviveBackoff;
+            _reviveGrace = settings.ReviveGrace;
+            _outOfTimeReviveBonus = settings.OutOfTimeReviveBonus;
             FinishDistance = finishDistance;
 
             _racers = new List<Racer>(racers);
@@ -61,6 +69,10 @@ namespace BMX.Gameplay.Race
         public float FinishDistance { get; }
         public RacePhase Phase => _states.Phase;
         public float RaceTime => _states.RaceTime;
+        /// <summary>D27: true while Failed and this race's single revive is unused.</summary>
+        public bool CanRevive => _revive.CanRevive(Phase);
+        /// <summary>Why the race last failed (valid in Failed).</summary>
+        public RaceFailReason FailReason => _states.FailReason;
 
         /// <summary>Puts every racer back on its grid slot. Call before <see cref="Begin"/> on a restart.</summary>
         public void ResetRacers()
@@ -73,17 +85,39 @@ namespace BMX.Gameplay.Race
         {
             Positions.Reset();
             _knockouts.Reset();
+            _revive.Reset();
             _playerAirborne = false;
             Events.RaiseRaceReset();
+            if (Session.HasTimeLimit) Events.RaiseTimeChanged(Session.SecondsLeft);
             _states.Begin();
         }
 
         /// <summary>Ends the intro and releases all racers (Start button / tap). Ignored outside the intro.</summary>
         public void RequestStart() => _states.StartRacing();
 
+        /// <summary>
+        /// D27: Failed → Racing, once per race. The player respawns on the ground, centre lane, a few metres behind the fail point,
+        /// with full nitro and a short obstacle grace; AI are not moved; the run reopens with its coins; Out of time adds seconds.
+        /// Returns false (nothing changed) when <see cref="CanRevive"/> is false.
+        /// </summary>
+        public bool Revive()
+        {
+            if (!_revive.TryUse(Phase)) return false;
+
+            Session.AddTime(ReviveRule.TimeBonus(_states.FailReason, _outOfTimeReviveBonus));
+            Session.Reopen();
+            Player.Revive(ReviveRule.RespawnDistance(_states.FailDistance, _reviveBackoff), 0f, _reviveGrace);
+            _playerAirborne = false;
+            _states.Revive();
+            Events.RaiseRevived();
+            if (Session.HasTimeLimit) Events.RaiseTimeChanged(Session.SecondsLeft);
+            return true;
+        }
+
         public void Tick(float deltaTime)
         {
             _states.Tick(deltaTime);
+            UpdateRaceTime(deltaTime);
             RecoverDownedOpponents(deltaTime);
             Positions.Tick();
             UpdateAirtime();
@@ -170,6 +204,16 @@ namespace BMX.Gameplay.Race
         }
 
         private void OnPlayerCrashed() => _states.Fail(RaceFailReason.Crashed);
+
+        /// <summary>D24: game time in Racing only; whole-second TimeChanged, Out of time fail at the limit.</summary>
+        private void UpdateRaceTime(float deltaTime)
+        {
+            RaceTimeStep step = Session.AdvanceRaceTime(Phase, deltaTime);
+            if (step == RaceTimeStep.None) return;
+
+            Events.RaiseTimeChanged(Session.SecondsLeft);
+            if (step == RaceTimeStep.Expired) _states.Fail(RaceFailReason.OutOfTime);
+        }
 
         /// <summary>Feeds the airtime cue while the player is airborne, plus one remaining = 0 update on touchdown.</summary>
         private void UpdateAirtime()

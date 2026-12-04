@@ -92,6 +92,8 @@ namespace BMX.Gameplay.Race
         /// <summary>From GameRoot via <see cref="Configure"/>, else <see cref="RaceServices.Standalone"/> with the Test Level. Null before Start.</summary>
         public RaceServices Services => _services;
         public LevelDefinition TestLevel => _testLevel;
+        /// <summary>The level this race was built from (null until built).</summary>
+        public LevelDefinition Level => _level;
         /// <summary>D21; a pause menu calls SlowMotion.Stop() before pausing. Null until built.</summary>
         public SlowMotionController SlowMotion { get; private set; }
         public AIRecoveryController AIRecovery { get; private set; }
@@ -219,6 +221,7 @@ namespace BMX.Gameplay.Race
                 Events.RaceStarted -= OnRaceStarted;
                 Events.RaceFinished -= OnRaceFinished;
                 Events.RaceFailed -= OnRaceFailed;
+                Events.Revived -= OnRevived;
                 Events.ReturnedToTrack -= OnReturnedToTrack;
                 Race.Dispose();
             }
@@ -269,12 +272,13 @@ namespace BMX.Gameplay.Race
             float finishDistance = Mathf.Clamp(_finishLine.Distance, 0f, _track.Length);
             Race = new RaceController(
                 _racers, Session, Events, Positions, _raceSettings, _knockoutSettings, finishDistance, _boundary, _level.ReturnToTrack,
-                _level.FinishRewards, _level.CleanStuntBonus);
+                _level.FinishRewards, _level.CleanStuntBonus, _level.TimeLimit);
             Events.ReturnedToTrack += OnReturnedToTrack;
             Events.IntroStarted += OnIntroStarted;
             Events.RaceStarted += OnRaceStarted;
             Events.RaceFinished += OnRaceFinished;
             Events.RaceFailed += OnRaceFailed;
+            Events.Revived += OnRevived;
         }
 
         private IRiderInput CreatePlayerInput(Bike bike)
@@ -327,6 +331,13 @@ namespace BMX.Gameplay.Race
         private void OnRaceFailed(RaceFailReason reason) => ScheduleRestart();
 
         private void OnReturnedToTrack() => _rideCamera.Snap();
+
+        /// <summary>D27: the run continues, so the fail auto-restart is cancelled and the ride camera jumps to the respawned bike.</summary>
+        private void OnRevived()
+        {
+            _restartPending = false;
+            _rideCamera.Snap();
+        }
 
         private void ScheduleRestart()
         {

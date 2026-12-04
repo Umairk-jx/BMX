@@ -13,9 +13,13 @@ namespace BMX.Gameplay.Race
         }
 
         public RaceFailReason Reason { get; set; }
+        /// <summary>D27: player track distance when the race failed (revive respawns behind it).</summary>
+        public float Distance { get; private set; }
 
         public void Enter()
         {
+            Distance = _race.Player.Distance;
+            if (Reason == RaceFailReason.OutOfTime) _race.Player.Finish(); // coast to a stop; crash / off-track already fell
             _race.Session.Forfeit();
             _race.Events.RaiseRaceFailed(Reason);
         }

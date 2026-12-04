@@ -1,5 +1,8 @@
 using System;
+using BMX.Core.Save;
+using BMX.Core.Services;
 using BMX.Gameplay.Race;
+using BMX.Meta.Economy;
 using BMX.UI.Results;
 using NUnit.Framework;
 
@@ -26,6 +29,22 @@ namespace BMX.Tests
             public event Action RestartRequested;
             public event Action NextRequested;
             public event Action MenuRequested;
+            public event Action DoubleCoinsRequested;
+            public event Action NoThanksRequested;
+
+            public bool DoubleVisible;
+            public bool DoubleInteractable;
+            public int CoinsTotal = -1;
+
+            public void SetDoubleCoins(bool visible, bool interactable)
+            {
+                DoubleVisible = visible;
+                DoubleInteractable = interactable;
+            }
+
+            public void SetCoinsTotal(int coins) => CoinsTotal = coins;
+            public void ClickDouble() => DoubleCoinsRequested?.Invoke();
+            public void ClickNoThanks() => NoThanksRequested?.Invoke();
 
             public void SetNavigation(bool menu, bool next)
             {
@@ -241,6 +260,123 @@ namespace BMX.Tests
 
             Assert.IsTrue(_view.MenuVisible);
             Assert.IsFalse(_view.NextVisible);
+        }
+
+        private sealed class FakeAds : IAdsService
+        {
+            public int Requests;
+            public RewardedPlacement Placement;
+            public Action<bool> Pending;
+
+            public void ShowRewarded(RewardedPlacement placement, Action<bool> onResult)
+            {
+                Requests++;
+                Placement = placement;
+                Pending = onResult;
+            }
+
+            public void Finish(bool rewarded) => Pending?.Invoke(rewarded);
+        }
+
+        private ResultsPresenter CreateWithAds(FakeAds ads, IWallet wallet, IAppNavigator navigator = null)
+        {
+            _presenter.Dispose();
+            _presenter = new ResultsPresenter(_view, _banner, _events, _session, () => _restarts++, navigator, ads, wallet);
+            return _presenter;
+        }
+
+        private void FinishAndShow(int bankedCoins)
+        {
+            _events.RaiseRaceFinished(new RaceResult(1, 4, 50f, bankedCoins));
+            _banner.Complete();
+        }
+
+        private static Wallet NewWallet() => new Wallet(new SaveData(), new InMemorySaveService());
+
+        [Test]
+        public void DoubleCoins_HiddenWithoutAds()
+        {
+            FinishAndShow(40);
+            Assert.IsFalse(_view.DoubleVisible);
+        }
+
+        [Test]
+        public void DoubleCoins_HiddenWhenNothingBanked()
+        {
+            CreateWithAds(new FakeAds(), NewWallet());
+            FinishAndShow(0);
+            Assert.IsFalse(_view.DoubleVisible);
+        }
+
+        [Test]
+        public void DoubleCoins_Rewarded_AddsBankedCoinsOnce_AndHides()
+        {
+            var ads = new FakeAds();
+            Wallet wallet = NewWallet();
+            CreateWithAds(ads, wallet);
+            FinishAndShow(40);
+            Assert.IsTrue(_view.DoubleVisible);
+
+            _view.ClickDouble();
+            Assert.AreEqual(RewardedPlacement.DoubleCoins, ads.Placement);
+            Assert.IsFalse(_view.DoubleInteractable);
+            _view.ClickDouble();
+            Assert.AreEqual(1, ads.Requests);
+
+            ads.Finish(true);
+            Assert.AreEqual(40, wallet.Coins);
+            Assert.AreEqual(80, _view.CoinsTotal);
+            Assert.IsFalse(_view.DoubleVisible);
+
+            _view.ClickDouble();
+            Assert.AreEqual(1, ads.Requests);
+        }
+
+        [Test]
+        public void DoubleCoins_NotRewarded_NoCoins_ButtonUsableAgain()
+        {
+            var ads = new FakeAds();
+            Wallet wallet = NewWallet();
+            CreateWithAds(ads, wallet);
+            FinishAndShow(40);
+
+            _view.ClickDouble();
+            ads.Finish(false);
+            Assert.AreEqual(0, wallet.Coins);
+            Assert.IsTrue(_view.DoubleVisible);
+            Assert.IsTrue(_view.DoubleInteractable);
+        }
+
+        [Test]
+        public void DoubleCoins_AdEndsAfterRestart_Ignored()
+        {
+            var ads = new FakeAds();
+            Wallet wallet = NewWallet();
+            CreateWithAds(ads, wallet);
+            FinishAndShow(40);
+
+            _view.ClickDouble();
+            _events.RaiseRaceReset();
+            ads.Finish(true);
+            Assert.AreEqual(0, wallet.Coins);
+        }
+
+        [Test]
+        public void NoThanks_GoesToNextLevel_ElseMenu_ElseRestart()
+        {
+            FinishAndShow(10);
+            _view.ClickNoThanks();
+            Assert.AreEqual(1, _restarts);
+
+            var navigator = new FakeAppNavigator { HasNextLevel = true };
+            CreateWithAds(null, null, navigator);
+            FinishAndShow(10);
+            _view.ClickNoThanks();
+            Assert.AreEqual(1, navigator.NextRequests);
+
+            navigator.HasNextLevel = false;
+            _view.ClickNoThanks();
+            Assert.AreEqual(1, navigator.MenuRequests);
         }
     }
 }

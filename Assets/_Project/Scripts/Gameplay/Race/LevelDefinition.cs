@@ -43,6 +43,16 @@ namespace BMX.Gameplay.Race
         private int _playerGridSlot = 3;
         [SerializeField, Tooltip("Off course (fail zone): on = put the rider back on the track centre, off = fail the race (OffTrack).")]
         private bool _returnToTrack;
+        [SerializeField, Min(0f), Tooltip("D24: seconds of Racing allowed before the race fails (Out of time). 0 = no limit.")]
+        private float _timeLimit;
+
+        [Header("Tutorial (HUD hint)")]
+        [SerializeField, Tooltip("Shows the HUD hint panel during the first seconds of Racing.")]
+        private bool _isTutorial;
+        [SerializeField, TextArea(1, 3)]
+        private string _tutorialHint = "Swipe to steer. Hit ramps to jump and do tricks!";
+        [SerializeField, Min(0.5f), Tooltip("Seconds of Racing the hint stays on screen.")]
+        private float _tutorialHintSeconds = 5f;
 
         [Header("Rewards")]
         [SerializeField, Tooltip("Coins for finishing 1st, 2nd, ... (positions without an entry get 0).")]
@@ -61,6 +71,11 @@ namespace BMX.Gameplay.Race
         public string EnvironmentScene => _environmentScene;
         public ThemeDefinition Theme => _theme;
         public bool ReturnToTrack => _returnToTrack;
+        /// <summary>D24: Racing seconds allowed (0 = off).</summary>
+        public float TimeLimit => _timeLimit;
+        public bool IsTutorial => _isTutorial;
+        public string TutorialHint => _tutorialHint;
+        public float TutorialHintSeconds => _tutorialHintSeconds;
         public IReadOnlyList<int> FinishRewards => _finishRewards;
         public int CleanStuntBonus => _cleanStuntBonus;
 

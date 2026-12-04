@@ -45,6 +45,7 @@ namespace BMX.Gameplay.Race
             _events.RaceReset += Stop;
             _events.RaceFinished += OnRaceFinished;
             _events.RaceFailed += OnRaceFailed;
+            _events.Revived += Stop;
             _player.Landed += OnLanded;
             _player.Crashed += Stop;
         }
@@ -115,6 +116,7 @@ namespace BMX.Gameplay.Race
                 _events.RaceReset -= Stop;
                 _events.RaceFinished -= OnRaceFinished;
                 _events.RaceFailed -= OnRaceFailed;
+                _events.Revived -= Stop;
                 _events = null;
             }
 

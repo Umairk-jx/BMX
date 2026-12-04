@@ -30,7 +30,9 @@ namespace BMX.UI.Results
         private void Bind()
         {
             _race.Built -= Bind;
-            _results = new ResultsPresenter(_resultsView, _finishBanner, _race.Events, _race.Session, _race.RestartRace, _race.Services?.Navigator);
+            RaceServices services = _race.Services;
+            _results = new ResultsPresenter(_resultsView, _finishBanner, _race.Events, _race.Session, _race.RestartRace,
+                services?.Navigator, services?.Ads, services?.Wallet);
             _fail = new FailPresenter(_failView, _race.Events, _race.Session, _race.RestartRace);
         }
     }

@@ -29,6 +29,10 @@ namespace BMX.Gameplay.Race
         /// <summary>Every frame the player is airborne: remaining airtime (s), trick progress 0..1, and whether the trick
         /// can no longer finish before touchdown. Raised once with remaining = 0 on touchdown.</summary>
         public event Action<float, float, bool> AirtimeUpdated;
+        /// <summary>D24 race timer: whole seconds left. Raised on Begin and once per whole second of Racing (limit on only).</summary>
+        public event Action<int> TimeChanged;
+        /// <summary>D27: the player was revived (Failed → Racing); the fail screen closes, cameras snap.</summary>
+        public event Action Revived;
 
         internal void RaiseRaceReset() => RaceReset?.Invoke();
         internal void RaiseIntroStarted() => IntroStarted?.Invoke();
@@ -42,5 +46,7 @@ namespace BMX.Gameplay.Race
         internal void RaiseStuntLanded(StuntLanding landing) => StuntLanded?.Invoke(landing);
         internal void RaiseAirtimeUpdated(float remaining, float stuntProgress, bool atRisk) =>
             AirtimeUpdated?.Invoke(remaining, stuntProgress, atRisk);
+        internal void RaiseTimeChanged(int secondsLeft) => TimeChanged?.Invoke(secondsLeft);
+        internal void RaiseRevived() => Revived?.Invoke();
     }
 }

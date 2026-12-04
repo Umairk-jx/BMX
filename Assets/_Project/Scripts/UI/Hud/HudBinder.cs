@@ -25,6 +25,10 @@ namespace BMX.UI.Hud
         private KnockoutFeedbackPresenter _knockout;
         private StuntFeedbackPresenter _stunts;
         private EffectTimersPresenter _effects;
+        private HudRacePresenter _raceStatus;
+
+        /// <summary>G2: Pause pressed while racing; the pause popup (G5) listens here.</summary>
+        public event System.Action PauseRequested;
 
         private void Start()
         {
@@ -32,7 +36,11 @@ namespace BMX.UI.Hud
             else _race.Built += Bind;
         }
 
-        private void Update() => _effects?.Tick();
+        private void Update()
+        {
+            _effects?.Tick();
+            _raceStatus?.Tick(Time.deltaTime);
+        }
 
         private void OnDestroy()
         {
@@ -42,6 +50,10 @@ namespace BMX.UI.Hud
             _stunts?.Dispose();
             _airtime?.Dispose();
             _effects?.Dispose();
+            if (_raceStatus == null) return;
+
+            _raceStatus.PauseRequested -= OnPauseRequested;
+            _raceStatus.Dispose();
         }
 
         private void Bind()
@@ -54,6 +66,14 @@ namespace BMX.UI.Hud
             _airtime = new AirtimeCuePresenter(_airtimeCue, _race.Events);
             _effects = new EffectTimersPresenter(_effectTimers, _race.PlayerBike.Effects);
             if (_race.Race.Phase == RacePhase.Intro) _view.SetVisible(false);
+
+            LevelDefinition level = _race.Level;
+            bool tutorial = level != null && level.IsTutorial;
+            _raceStatus = new HudRacePresenter(_view, _race.Session, _race.Events, _race.PlayerBike, _race.Race.FinishDistance,
+                tutorial ? level.TutorialHint : null, tutorial ? level.TutorialHintSeconds : 0f, _race.Race.Phase == RacePhase.Racing);
+            _raceStatus.PauseRequested += OnPauseRequested;
         }
+
+        private void OnPauseRequested() => PauseRequested?.Invoke();
     }
 }

@@ -12,10 +12,21 @@ namespace BMX.Gameplay.Race
             _race = race;
         }
 
+        private bool _resuming;
+
         public float Elapsed { get; private set; }
+
+        /// <summary>D27: the next <see cref="Enter"/> continues the run (revive): no timer reset, no release, no RaceStarted.</summary>
+        public void PrepareResume() => _resuming = true;
 
         public void Enter()
         {
+            if (_resuming)
+            {
+                _resuming = false;
+                return;
+            }
+
             Elapsed = 0f;
             _race.ReleaseAll();
             _race.Events.RaiseRaceStarted();

@@ -1,4 +1,6 @@
+using System;
 using BMX.Gameplay.Pickups;
+using BMX.UI.Theme;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,7 +11,7 @@ namespace BMX.UI.Hud
     /// Passive HUD view. Skips redundant writes so unchanged values never dirty the canvas.
     /// The component is enabled only while a pop (coins or position) plays, so it has no Update cost otherwise.
     /// </summary>
-    public sealed class HudView : MonoBehaviour, IHudView
+    public sealed class HudView : MonoBehaviour, IHudView, IHudRaceView
     {
         private const float FillEpsilon = 0.002f;
         private const float Idle = -1f;
@@ -27,6 +29,20 @@ namespace BMX.UI.Hud
         [SerializeField, Tooltip("Whole-HUD fade group (hidden during the intro).")]
         private CanvasGroup _group;
 
+        [Header("G2 race status")]
+        [SerializeField, Tooltip("Fill rect anchored left; its anchorMax.x is set to the level progress (0–1).")]
+        private RectTransform _progressFill;
+        [SerializeField, Tooltip("Rider marker on the progress bar; its anchor x follows the progress.")]
+        private RectTransform _progressMarker;
+        [SerializeField] private GameObject _timerRoot;
+        [SerializeField] private TMP_Text _timerText;
+        [SerializeField, Min(0), Tooltip("At or below these seconds the timer uses the theme's Negative colour.")]
+        private int _timerWarningSeconds = 10;
+        [SerializeField] private Button _pauseButton;
+        [SerializeField] private GameObject _hintPanel;
+        [SerializeField] private TMP_Text _hintText;
+        [SerializeField] private UITheme _theme;
+
         private Transform _coinsTransform;
         private Transform _positionTransform;
         private int _coins = int.MinValue;
@@ -37,12 +53,24 @@ namespace BMX.UI.Hud
         private bool _boostApplied;
         private float _coinPopElapsed = Idle;
         private float _positionPopElapsed = Idle;
+        private float _progress = -1f;
+        private int _seconds = int.MinValue;
+        private int _timerVisible = -1;
+        private int _pauseEnabled = -1;
+
+        public event Action PauseClicked;
 
         private void Awake()
         {
             _coinsTransform = _coinsText.transform;
             _positionTransform = _positionText.transform;
+            if (_pauseButton != null) _pauseButton.onClick.AddListener(OnPauseClicked);
             enabled = false;
+        }
+
+        private void OnDestroy()
+        {
+            if (_pauseButton != null) _pauseButton.onClick.RemoveListener(OnPauseClicked);
         }
 
         private void Update()
@@ -90,7 +118,71 @@ namespace BMX.UI.Hud
             _nitroFillGraphic.color = boosting ? _nitroBoostColor : _nitroReadyColor;
         }
 
-        public void SetVisible(bool visible) => _group.alpha = visible ? 1f : 0f;
+        /// <summary>Also stops the hidden HUD from taking taps (Pause button).</summary>
+        public void SetVisible(bool visible)
+        {
+            _group.alpha = visible ? 1f : 0f;
+            _group.blocksRaycasts = visible;
+            _group.interactable = visible;
+        }
+
+        public void SetProgress(float normalized)
+        {
+            if (_progressFill == null) return;
+
+            normalized = Mathf.Clamp01(normalized);
+            if (Mathf.Abs(normalized - _progress) <= FillEpsilon && !(normalized >= 1f && _progress < 1f)) return;
+
+            _progress = normalized;
+            _progressFill.anchorMax = new Vector2(normalized, 1f);
+            if (_progressMarker == null) return;
+
+            _progressMarker.anchorMin = new Vector2(normalized, _progressMarker.anchorMin.y);
+            _progressMarker.anchorMax = new Vector2(normalized, _progressMarker.anchorMax.y);
+        }
+
+        public void SetTimerVisible(bool visible)
+        {
+            int state = visible ? 1 : 0;
+            if (_timerRoot == null || state == _timerVisible) return;
+
+            _timerVisible = state;
+            _timerRoot.SetActive(visible);
+        }
+
+        public void SetTimer(int secondsLeft)
+        {
+            if (_timerText == null || secondsLeft == _seconds) return;
+
+            _seconds = secondsLeft;
+            int clamped = secondsLeft > 0 ? secondsLeft : 0;
+            _timerText.SetText("{0}:{1:00}", clamped / 60, clamped % 60);
+            if (_theme != null) _timerText.color = clamped <= _timerWarningSeconds ? _theme.Negative : _theme.Text;
+        }
+
+        public void SetPauseEnabled(bool enabled)
+        {
+            int state = enabled ? 1 : 0;
+            if (_pauseButton == null || state == _pauseEnabled) return;
+
+            _pauseEnabled = state;
+            _pauseButton.interactable = enabled;
+        }
+
+        public void ShowHint(string text)
+        {
+            if (_hintPanel == null) return;
+
+            if (_hintText != null) _hintText.SetText(text);
+            _hintPanel.SetActive(true);
+        }
+
+        public void HideHint()
+        {
+            if (_hintPanel != null && _hintPanel.activeSelf) _hintPanel.SetActive(false);
+        }
+
+        private void OnPauseClicked() => PauseClicked?.Invoke();
 
         public void PopCoins()
         {

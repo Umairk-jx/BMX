@@ -16,7 +16,18 @@ namespace BMX.Gameplay.Race
         [SerializeField, Min(0f), Tooltip("Metres round a bike / respawn point that must also be off screen.")]
         private float _aiRecoveryScreenMargin = 2f;
 
+        [Header("Revive (D27)")]
+        [SerializeField, Min(0f), Tooltip("Metres behind the fail point where the player respawns.")]
+        private float _reviveBackoff = 4f;
+        [SerializeField, Min(0f), Tooltip("Seconds after a revive during which obstacles cannot crash the player.")]
+        private float _reviveGrace = 2f;
+        [SerializeField, Min(0f), Tooltip("Seconds added to the time limit when reviving from Out of time.")]
+        private float _outOfTimeReviveBonus = 15f;
+
         public int PositionSortInterval => _positionSortInterval;
+        public float ReviveBackoff => _reviveBackoff;
+        public float ReviveGrace => _reviveGrace;
+        public float OutOfTimeReviveBonus => _outOfTimeReviveBonus;
         public float AIStuckSpeed => _aiStuckSpeed;
         public float AIStuckTime => _aiStuckTime;
         public float AIRecoveryScreenMargin => _aiRecoveryScreenMargin;

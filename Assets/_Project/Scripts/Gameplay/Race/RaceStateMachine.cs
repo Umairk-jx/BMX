@@ -33,6 +33,8 @@ namespace BMX.Gameplay.Race
         }
 
         public float RaceTime => _running.Elapsed;
+        public RaceFailReason FailReason => _failed.Reason;
+        public float FailDistance => _failed.Distance;
 
         public void Begin() => _machine.ChangeState(_intro);
 
@@ -53,6 +55,15 @@ namespace BMX.Gameplay.Race
 
             _failed.Reason = reason;
             _machine.ChangeState(_failed);
+        }
+
+        /// <summary>D27: Failed → Racing, continuing the run. Ignored in any other phase.</summary>
+        public void Revive()
+        {
+            if (Phase != RacePhase.Failed) return;
+
+            _running.PrepareResume();
+            _machine.ChangeState(_running);
         }
 
         public void Tick(float deltaTime) => _machine.Tick(deltaTime);

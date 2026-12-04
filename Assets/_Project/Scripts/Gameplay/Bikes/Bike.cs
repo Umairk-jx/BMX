@@ -30,6 +30,7 @@ namespace BMX.Gameplay.Bikes
         private FinishedState _finished;
         private KnockedState _knocked;
         private bool _finishPending;
+        private float _graceTimeLeft;
         private float _bumpResistance;
         private float _landingTolerance;
         private StuntSettings _stuntSettings;
@@ -66,6 +67,8 @@ namespace BMX.Gameplay.Bikes
         public bool IsKnocked => IsIn(_knocked);
         /// <summary>Crashed or knocked down.</summary>
         public bool IsDown => IsCrashed || IsKnocked;
+        /// <summary>D27: revive grace period; obstacles cannot crash the bike.</summary>
+        public bool IsProtected => _graceTimeLeft > 0f;
 
         /// <summary>Minor impact; argument = wobble duration (s).</summary>
         public event Action<float> Bumped;
@@ -91,6 +94,7 @@ namespace BMX.Gameplay.Bikes
             if (_context == null) return;
 
             float deltaTime = Time.fixedDeltaTime;
+            if (_graceTimeLeft > 0f) _graceTimeLeft -= deltaTime;
             _context.Nitro.Tick(deltaTime);
             Effects.Tick(deltaTime);
             _states.Tick(deltaTime);
@@ -153,7 +157,7 @@ namespace BMX.Gameplay.Bikes
 
             if (severity == ImpactSeverity.Major)
             {
-                Crash();
+                if (!IsProtected) Crash();
                 return;
             }
 
@@ -202,9 +206,18 @@ namespace BMX.Gameplay.Bikes
             if (IsGrounded) _states.ChangeState(_knocked);
         }
 
+        /// <summary>D27: back on the ground at <paramref name="distance"/> / <paramref name="lateral"/> (full nitro via the reset),
+        /// protected from obstacle crashes for <paramref name="graceSeconds"/>.</summary>
+        public void Revive(float distance, float lateral, float graceSeconds)
+        {
+            Respawn(distance, lateral);
+            _graceTimeLeft = graceSeconds > 0f ? graceSeconds : 0f;
+        }
+
         public void Respawn(float distance, float lateral)
         {
             _finishPending = false;
+            _graceTimeLeft = 0f;
             Effects.Clear();
             _context.ResetTo(distance, lateral);
             _states.ChangeState(_grounded);

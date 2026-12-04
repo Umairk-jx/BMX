@@ -10,6 +10,8 @@ namespace BMX.Gameplay.Race
     /// </summary>
     public sealed class RaceSession : ICoinCollector
     {
+        private bool _banked;
+
         public int RunCoins { get; private set; }
         public int BankedCoins { get; private set; }
         public int Knockouts { get; private set; }
@@ -25,6 +27,14 @@ namespace BMX.Gameplay.Race
         public bool IsOpen { get; private set; } = true;
         /// <summary>§4.11: receives the banked coins (D8: finish only). Null = nothing persisted. Set by the race installer.</summary>
         public IWallet Wallet { get; set; }
+        /// <summary>D24: Racing seconds allowed (0 = off). Kept across <see cref="Reset"/>.</summary>
+        public float TimeLimit { get; private set; }
+        /// <summary>D24: game time counted in Racing only this run.</summary>
+        public float RaceTime { get; private set; }
+        public bool HasTimeLimit => TimeLimit > 0f;
+        public bool IsOutOfTime => HasTimeLimit && RaceTime >= TimeLimit;
+        /// <summary>Whole seconds left, rounded up (0 when off or expired).</summary>
+        public int SecondsLeft => HasTimeLimit ? Math.Max(0, (int)Math.Ceiling(TimeLimit - RaceTime)) : 0;
 
         public event Action Changed;
         /// <summary>Raised once per finished run with the banked amount (the meta wallet subscribes).</summary>
@@ -75,6 +85,7 @@ namespace BMX.Gameplay.Race
             if (!IsOpen) return 0;
 
             IsOpen = false;
+            _banked = true;
             BankedCoins = RunCoins + (bonus > 0 ? bonus : 0);
             Wallet?.Add(BankedCoins);
             CoinsBanked?.Invoke(BankedCoins);
@@ -91,8 +102,42 @@ namespace BMX.Gameplay.Race
             Changed?.Invoke();
         }
 
+        /// <summary>D24: sets the level's limit; zero or negative turns it off.</summary>
+        public void SetTimeLimit(float seconds) => TimeLimit = seconds > 0f ? seconds : 0f;
+
+        /// <summary>D27 revive: adds seconds to an active limit (ignored when the limit is off).</summary>
+        public void AddTime(float seconds)
+        {
+            if (HasTimeLimit && seconds > 0f) TimeLimit += seconds;
+        }
+
+        /// <summary>D27 revive: reopens a forfeited run; its run coins are kept. Ignored once banked.</summary>
+        public void Reopen()
+        {
+            if (IsOpen || _banked) return;
+
+            IsOpen = true;
+            Changed?.Invoke();
+        }
+
+        /// <summary>D24: counts <paramref name="deltaTime"/> only in <see cref="RacePhase.Racing"/>. Reports a whole-second change,
+        /// or <see cref="RaceTimeStep.Expired"/> once, on the step that reaches the limit.</summary>
+        public RaceTimeStep AdvanceRaceTime(RacePhase phase, float deltaTime)
+        {
+            if (phase != RacePhase.Racing || deltaTime <= 0f) return RaceTimeStep.None;
+
+            bool wasOut = IsOutOfTime;
+            int before = SecondsLeft;
+            RaceTime += deltaTime;
+            if (!HasTimeLimit || wasOut) return RaceTimeStep.None;
+            if (IsOutOfTime) return RaceTimeStep.Expired;
+            return SecondsLeft != before ? RaceTimeStep.SecondChanged : RaceTimeStep.None;
+        }
+
         public void Reset()
         {
+            RaceTime = 0f;
+            _banked = false;
             RunCoins = 0;
             BankedCoins = 0;
             Knockouts = 0;

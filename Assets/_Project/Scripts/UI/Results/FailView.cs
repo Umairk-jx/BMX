@@ -40,6 +40,7 @@ namespace BMX.UI.Results
         {
             RaceFailReason.Crashed => "CRASHED!",
             RaceFailReason.OffTrack => "OFF COURSE!",
+            RaceFailReason.OutOfTime => "OUT OF TIME!",
             _ => "RACE FAILED"
         };
     }
